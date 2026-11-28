@@ -1,0 +1,3195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NoteQuiz — Dynamic AI Study Buddy</title>
+  <style>
+    :root {
+      --bg: #f4f3ff;
+      --surface: #ffffff;
+      --surface-alt: #f0eeff;
+      --text: #1c1b29;
+      --text-muted: #5d5c74;
+      --border: #e1def8;
+      --primary: #6c5ce7;
+      --primary-hover: #5645cb;
+      --primary-soft: rgba(108, 92, 231, 0.12);
+      --accent: #0f9d76;
+      --accent-soft: rgba(15, 157, 118, 0.12);
+      --warn: #d97706;
+      --warn-soft: rgba(217, 119, 6, 0.13);
+      --danger: #e74c3c;
+      --danger-soft: rgba(231, 76, 60, 0.12);
+      --radius: 15px;
+      --radius-sm: 10px;
+      --shadow: 0 10px 30px rgba(108, 92, 231, 0.08);
+      --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --font-mono: "Cascadia Code", "Fira Code", ui-monospace, monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f0e1a;
+      --surface: #181728;
+      --surface-alt: #222038;
+      --text: #f0effa;
+      --text-muted: #a4a2c2;
+      --border: #2f2c4c;
+      --primary: #8375ff;
+      --primary-hover: #978bff;
+      --primary-soft: rgba(131, 117, 255, 0.18);
+      --accent: #22c593;
+      --accent-soft: rgba(34, 197, 147, 0.15);
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.16);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.16);
+      --shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background:
+        radial-gradient(circle at 8% 12%, rgba(167, 139, 250, 0.16), transparent 34%),
+        radial-gradient(circle at 92% 10%, rgba(96, 165, 250, 0.16), transparent 32%),
+        radial-gradient(circle at 85% 85%, rgba(52, 211, 153, 0.14), transparent 36%),
+        radial-gradient(circle at 12% 88%, rgba(251, 146, 60, 0.12), transparent 34%),
+        var(--bg);
+      background-attachment: fixed;
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    [data-theme="dark"] body {
+      background:
+        radial-gradient(circle at 10% 10%, rgba(131, 117, 255, 0.16), transparent 36%),
+        radial-gradient(circle at 90% 80%, rgba(34, 197, 147, 0.12), transparent 38%),
+        var(--bg);
+    }
+
+    .hidden { display: none !important; }
+    .muted { color: var(--text-muted); }
+    .small { font-size: 0.84rem; }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pageGlideIn {
+      from { opacity: 0; transform: translateX(28px) scale(0.985); }
+      to { opacity: 1; transform: translateX(0) scale(1); }
+    }
+    @keyframes pageGlideOut {
+      from { opacity: 1; transform: translateX(0) scale(1); }
+      to { opacity: 0; transform: translateX(-28px) scale(0.985); }
+    }
+    @keyframes planeArcFlight {
+      0%   { transform: translate(-10vw, 74vh) rotate(-26deg) scale(0.75); opacity: 0; }
+      12%  { opacity: 1; }
+      38%  { transform: translate(32vw, 16vh) rotate(6deg) scale(1.2); opacity: 1; }
+      68%  { transform: translate(66vw, 48vh) rotate(-22deg) scale(1.1); opacity: 1; }
+      100% { transform: translate(112vw, 10vh) rotate(-14deg) scale(0.88); opacity: 0; }
+    }
+    @keyframes trailDash {
+      from { stroke-dashoffset: 1400; opacity: 0.95; }
+      to { stroke-dashoffset: 0; opacity: 0; }
+    }
+    @keyframes dynamicColorShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    @keyframes orbFloatA {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(18vw, 14vh) scale(1.22); }
+    }
+    @keyframes orbFloatB {
+      0%, 100% { transform: translate(0, 0) scale(1.1); }
+      50% { transform: translate(-20vw, -16vh) scale(0.9); }
+    }
+    @keyframes orbFloatC {
+      0%, 100% { transform: translate(0, 0) scale(0.95); }
+      50% { transform: translate(14vw, -18vh) scale(1.25); }
+    }
+
+    /* Full Black Home Mode + Dynamic Moving Lights */
+    body.home-mode {
+      background: #020205 !important;
+      color: #f5f3ff;
+    }
+    body.home-mode header {
+      background: rgba(8, 8, 16, 0.72);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.65);
+    }
+    body.home-mode .footer { color: rgba(255, 255, 255, 0.45); }
+
+    #ambientLights {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      opacity: 0;
+      transition: opacity 0.55s ease;
+    }
+    body.home-mode #ambientLights { opacity: 1; }
+    .app-front { position: relative; z-index: 2; }
+
+    .ambient-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(85px);
+      opacity: 0.42;
+      mix-blend-mode: screen;
+    }
+    .orb-1 {
+      width: 380px; height: 380px; top: 6%; left: 6%;
+      background: radial-gradient(circle, #8b5cf6, transparent 70%);
+      animation: orbFloatA 11s ease-in-out infinite;
+    }
+    .orb-2 {
+      width: 420px; height: 420px; bottom: 8%; right: 8%;
+      background: radial-gradient(circle, #ec4899, transparent 70%);
+      animation: orbFloatB 13s ease-in-out infinite;
+    }
+    .orb-3 {
+      width: 340px; height: 340px; top: 44%; left: 38%;
+      background: radial-gradient(circle, #22d3ee, transparent 70%);
+      animation: orbFloatC 15s ease-in-out infinite;
+    }
+    .cursor-spotlight {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        420px circle at var(--mx, 50%) var(--my, 45%),
+        rgba(167, 139, 250, 0.2),
+        rgba(236, 72, 153, 0.08) 45%,
+        transparent 72%
+      );
+    }
+
+    /* Comic Sans MS + Dynamic Color Typography on Black Home Page */
+    body.home-mode #viewHome {
+      font-family: "Comic Sans MS", "Comic Sans", cursive;
+    }
+    body.home-mode #viewHome .feature-card h3 {
+      font-family: "Comic Sans MS", "Comic Sans", cursive;
+    }
+    body.home-mode #viewHome h2,
+    body.home-mode #viewHome h2 span {
+      font-family: var(--font-sans);
+    }
+    body.home-mode #viewHome h2,
+    body.home-mode #viewHome h2 span,
+    body.home-mode #viewHome .feature-card h3 {
+      background: linear-gradient(120deg, #a78bfa, #f472b6, #38bdf8, #34d399, #fbbf24, #a78bfa);
+      background-size: 260% 260%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: dynamicColorShift 6s ease infinite;
+    }
+    body.home-mode #viewHome p,
+    body.home-mode #viewHome .hero-pill {
+      color: rgba(238, 234, 255, 0.88);
+    }
+    body.home-mode #viewHome .hero-pill {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(167, 139, 250, 0.35);
+    }
+    body.home-mode #viewHome .feature-card {
+      background: rgba(255, 255, 255, 0.04);
+      border-color: rgba(255, 255, 255, 0.12);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+    body.home-mode #viewHome .feature-card:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: #ec4899;
+      box-shadow: 0 12px 34px rgba(236, 72, 153, 0.22);
+    }
+    body.home-mode #viewHome .btn-crack {
+      font-family: "Segoe Script", "Brush Script MT", "Lucida Handwriting", cursive;
+      font-size: 1.28rem;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    /* Classy Rocket + Flowing Ribbon Side-Border Accent (Home Page Only) */
+    @keyframes rocketHover {
+      0%, 100% { transform: translateY(0px) rotate(-6deg); }
+      50% { transform: translateY(-14px) rotate(-2deg); }
+    }
+    @keyframes ribbonWave {
+      0% { stroke-dashoffset: 0; }
+      100% { stroke-dashoffset: -120; }
+    }
+    .home-rocket-border {
+      position: fixed;
+      right: 6px;
+      top: 68px;
+      bottom: 0;
+      width: 58px;
+      z-index: 3;
+      pointer-events: none;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+    }
+    body.home-mode .home-rocket-border { display: flex; }
+    @media (max-width: 980px) {
+      .home-rocket-border { right: 0; width: 66px; opacity: 0.78; }
+    }
+    @media (max-width: 680px) {
+      body.home-mode .home-rocket-border { display: none; }
+    }
+    .rocket-svg-ship {
+      width: 62px;
+      height: 62px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 0 18px rgba(236, 72, 153, 0.55));
+      animation: rocketHover 3.4s ease-in-out infinite;
+    }
+    .ribbon-svg-trail {
+      width: 90px;
+      height: 100%;
+      flex: 1;
+      margin-top: -12px;
+      filter: drop-shadow(0 0 10px rgba(167, 139, 250, 0.45));
+    }
+    .ribbon-path-main {
+      fill: none;
+      stroke: url(#rocketRibbonGrad);
+      stroke-width: 5;
+      stroke-linecap: round;
+    }
+    .ribbon-path-shimmer {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.75);
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-dasharray: 18 22;
+      animation: ribbonWave 2.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes pulseRing {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+    .view-animate { animation: pageGlideIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .view-leaving { animation: pageGlideOut 0.25s cubic-bezier(0.4, 0, 1, 1) both; }
+
+    /* Big "Let's Crack Syllabus" CTA Button */
+    .home-cta-wrap {
+      margin-top: 1.75rem;
+      display: flex;
+      justify-content: center;
+    }
+    .btn-crack {
+      background: linear-gradient(135deg, #6c5ce7, #8b5cf6, #ec4899);
+      color: #fff;
+      border: none;
+      padding: 1.05rem 2.3rem;
+      border-radius: 999px;
+      font: inherit;
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      box-shadow: 0 12px 28px rgba(108, 92, 231, 0.34);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+    }
+    .btn-crack:hover {
+      transform: translateY(-3px) scale(1.03);
+      box-shadow: 0 16px 36px rgba(236, 72, 153, 0.35);
+    }
+    .btn-crack:active { transform: translateY(0) scale(0.99); }
+
+    /* Paper Airplane Transition Overlay */
+    #planeOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 95;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .plane-runner {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 78px;
+      height: 78px;
+      filter: drop-shadow(0 12px 24px rgba(236, 72, 153, 0.48));
+      animation: planeArcFlight 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .plane-trail-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .plane-trail-path {
+      fill: none;
+      stroke: url(#trailGrad);
+      stroke-width: 3.5;
+      stroke-linecap: round;
+      stroke-dasharray: 12 12;
+      animation: trailDash 1.18s ease-out forwards;
+    }
+
+    /* Sticky Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      background: linear-gradient(120deg, #6c5ce7, #8b5cf6, #ec4899);
+      backdrop-filter: blur(10px);
+      color: #fff;
+      padding: 0.85rem 1.75rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      box-shadow: 0 6px 22px rgba(139, 92, 246, 0.28);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+    }
+    .brand-title-wrap { display: flex; flex-direction: column; line-height: 1.1; }
+    .brand h1 { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.01em; }
+    .brand-tagline {
+      font-family: "Brush Script MT", "Segoe Script", "Lucida Handwriting", cursive;
+      font-size: 0.92rem;
+      color: rgba(255, 255, 255, 0.92);
+      letter-spacing: 0.03em;
+      margin-top: 0.1rem;
+    }
+    .phase-tag {
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.18);
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+    }
+
+    .stepper {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: rgba(0, 0, 0, 0.18);
+      padding: 0.28rem;
+      border-radius: 999px;
+    }
+    .step-btn {
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.78);
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 0.36rem 0.8rem;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .step-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .step-btn.active { background: #fff; color: var(--primary); }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+    .hdr-pill {
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.36rem 0.72rem;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.38rem;
+      transition: background 0.15s ease;
+    }
+    .hdr-pill:hover { background: rgba(255, 255, 255, 0.24); }
+    .hdr-pill.running { background: var(--accent); border-color: transparent; }
+    .timer-dot { width: 7px; height: 7px; border-radius: 50%; background: #fff; }
+    .hdr-pill.running .timer-dot { animation: pulseRing 1.2s infinite; }
+
+    /* Layout Container */
+    .container {
+      max-width: 920px;
+      margin: 2rem auto 3rem;
+      padding: 0 1.2rem;
+    }
+
+    .hero {
+      text-align: center;
+      margin-bottom: 1.75rem;
+      padding: 1.5rem 1rem 0.5rem;
+    }
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.32rem 0.85rem;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
+      color: var(--primary);
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      margin-bottom: 0.75rem;
+      animation: fadeSlideUp 0.35s ease-out both;
+    }
+    .hero h2 { font-size: 2.25rem; margin-bottom: 0.55rem; line-height: 1.18; }
+    .hero h2 span {
+      background: linear-gradient(120deg, #6c5ce7, #ec4899);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero p { color: var(--text-muted); max-width: 640px; margin: 0 auto; }
+
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.85rem;
+      margin: 1.35rem auto 0;
+      max-width: 820px;
+    }
+    @media (max-width: 700px) { .feature-grid { grid-template-columns: 1fr; } }
+    .feature-card {
+      background: color-mix(in srgb, var(--surface) 82%, transparent);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 0.9rem 1rem;
+      text-align: left;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .feature-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--primary);
+      box-shadow: 0 8px 22px rgba(108, 92, 231, 0.12);
+    }
+    .feature-icon {
+      font-size: 1.25rem;
+      margin-bottom: 0.25rem;
+      display: inline-block;
+    }
+    .feature-card h3 { font-size: 0.92rem; margin-bottom: 0.15rem; }
+    .feature-card p { font-size: 0.79rem; color: var(--text-muted); margin: 0; line-height: 1.4; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 1.75rem;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin-bottom: 1.5rem;
+    }
+
+    /* Buttons & Chips */
+    .btn {
+      background: var(--primary);
+      color: #fff;
+      border: 1px solid transparent;
+      padding: 0.72rem 1.25rem;
+      border-radius: 10px;
+      font: inherit;
+      font-size: 0.94rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      transition: transform 0.1s ease, background 0.18s ease, box-shadow 0.18s ease;
+    }
+    .btn:hover:not(:disabled) {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 5px 15px rgba(108, 92, 231, 0.26);
+    }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-outline {
+      background: transparent;
+      border-color: var(--border);
+      color: var(--text);
+    }
+    .btn-outline:hover:not(:disabled) {
+      background: var(--surface-alt);
+      box-shadow: none;
+    }
+    .btn-soft {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    .btn-soft:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--primary) 20%, transparent);
+      box-shadow: none;
+    }
+    .btn-sm { padding: 0.42rem 0.78rem; font-size: 0.82rem; border-radius: 8px; }
+
+    .chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+      margin-bottom: 1rem;
+    }
+    .chip {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .chip:hover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+      transform: translateY(-1px);
+    }
+
+    /* Setup Inputs & Live Analyzer */
+    label.field-label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.45rem;
+    }
+    textarea, input[type="text"], input[type="search"], input[type="email"], input[type="password"] {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.8rem 0.95rem;
+      font: inherit;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    textarea { min-height: 170px; resize: vertical; }
+    textarea:focus, input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+
+    .live-stats-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin: 0.55rem 0 1.15rem;
+    }
+    .stat-pills { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+    .stat-pill {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 0.2rem 0.62rem;
+      border-radius: 999px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.15rem;
+      margin-bottom: 1.15rem;
+    }
+    @media (max-width: 700px) { .form-grid { grid-template-columns: 1fr; } }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.25rem;
+      gap: 0.25rem;
+    }
+    .segmented label { cursor: pointer; }
+    .segmented input { display: none; }
+    .segmented span {
+      display: block;
+      text-align: center;
+      padding: 0.48rem 0.4rem;
+      border-radius: 7px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      transition: all 0.15s ease;
+    }
+    .segmented input:checked + span { background: var(--primary); color: #fff; }
+
+    /* Generation Loader */
+    .loader-box {
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+      padding: 0.85rem 1rem;
+      margin: 1rem 0;
+      background: var(--primary-soft);
+      border: 1px solid var(--primary);
+      border-radius: 10px;
+    }
+    .loader-box > div:last-child { flex: 1; }
+    .spinner {
+      width: 22px; height: 22px; border-radius: 50%;
+      border: 3px solid rgba(108, 92, 231, 0.25);
+      border-top-color: var(--primary);
+      animation: spin 0.7s linear infinite;
+    }
+    .loader-track {
+      height: 6px; background: rgba(108, 92, 231, 0.16);
+      border-radius: 999px; overflow: hidden; margin-top: 0.35rem;
+    }
+    .loader-fill { height: 100%; width: 20%; background: var(--primary); transition: width 0.22s ease; }
+
+    /* Phase 1 Notes */
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 1rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1rem;
+    }
+    .badges { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.4rem; }
+    .badge {
+      font-size: 0.73rem; font-weight: 800; letter-spacing: 0.04em;
+      padding: 0.2rem 0.6rem; border-radius: 999px;
+      background: var(--primary-soft); color: var(--primary);
+    }
+    .badge-green { background: var(--accent-soft); color: var(--accent); }
+    .badge-neutral { background: var(--surface-alt); color: var(--text); border: 1px solid var(--border); }
+
+    .controls-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.9rem;
+      padding: 0.85rem 1rem;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 1rem;
+    }
+    .readiness-wrap { flex: 1; min-width: 220px; }
+    .readiness-head {
+      display: flex; justify-content: space-between;
+      font-size: 0.82rem; font-weight: 700; margin-bottom: 0.35rem;
+    }
+    .progress-track {
+      height: 8px; background: color-mix(in srgb, var(--border) 60%, transparent);
+      border-radius: 999px; overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      transition: width 0.3s ease;
+    }
+
+    .concept-card {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.15rem 1.25rem;
+      background: var(--bg);
+      margin-bottom: 1rem;
+      animation: fadeSlideUp 0.3s ease-out both;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+    }
+    .concept-card:hover { transform: translateY(-1px); }
+
+    /* Cycling Light Pastel Card Themes */
+    .pastel-0 { background: #f5f3ff; border-color: #ddd6fe; --card-accent: #6c5ce7; }
+    .pastel-1 { background: #ecfdf5; border-color: #a7f3d0; --card-accent: #0f9d76; }
+    .pastel-2 { background: #eff6ff; border-color: #bfdbfe; --card-accent: #2563eb; }
+    .pastel-3 { background: #fff7ed; border-color: #fed7aa; --card-accent: #ea580c; }
+    .pastel-4 { background: #fdf2f8; border-color: #fbcfe8; --card-accent: #db2777; }
+
+    [data-theme="dark"] .pastel-0 { background: rgba(108, 92, 231, 0.13); border-color: rgba(139, 92, 246, 0.35); }
+    [data-theme="dark"] .pastel-1 { background: rgba(16, 185, 129, 0.12); border-color: rgba(52, 211, 153, 0.32); }
+    [data-theme="dark"] .pastel-2 { background: rgba(59, 130, 246, 0.13); border-color: rgba(96, 165, 250, 0.32); }
+    [data-theme="dark"] .pastel-3 { background: rgba(249, 115, 22, 0.12); border-color: rgba(251, 146, 60, 0.32); }
+    [data-theme="dark"] .pastel-4 { background: rgba(236, 72, 153, 0.12); border-color: rgba(244, 114, 182, 0.32); }
+
+    .concept-num-pill {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 0.15rem 0.55rem;
+      border-radius: 999px;
+      background: var(--card-accent, var(--primary));
+      color: #fff;
+      margin-right: 0.45rem;
+    }
+
+    /* Interactive Revision Flowchart */
+    .flowchart-card {
+      margin-bottom: 1.25rem;
+      padding: 1.1rem 1.2rem;
+      border-radius: 14px;
+      border: 1px solid #d8e2ff;
+      background: linear-gradient(135deg, #f7f9ff, #f3f0ff, #effcf6);
+    }
+    [data-theme="dark"] .flowchart-card {
+      border-color: var(--border);
+      background: linear-gradient(135deg, rgba(99, 126, 255, 0.12), rgba(15, 157, 118, 0.1));
+    }
+    .flowchart-header {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 0.6rem; margin-bottom: 0.85rem;
+    }
+    .flow-track {
+      display: flex; align-items: center; flex-wrap: wrap;
+      gap: 0.5rem; padding: 0.35rem 0;
+    }
+    .flow-track.vertical {
+      flex-direction: column; align-items: stretch;
+    }
+    .flow-node {
+      position: relative;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 0.6rem 0.85rem;
+      min-width: 145px;
+      max-width: 210px;
+      cursor: pointer;
+      text-align: left;
+      font: inherit;
+      color: var(--text);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .flow-track.vertical .flow-node { max-width: 100%; }
+    .flow-node:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(108, 92, 231, 0.15);
+    }
+    .flow-node.start-node {
+      background: linear-gradient(135deg, #6c5ce7, #5488ff);
+      color: #fff; border-color: transparent; cursor: default;
+    }
+    .flow-node.end-node {
+      background: linear-gradient(135deg, #0f9d76, #22c593);
+      color: #fff; border-color: transparent;
+    }
+    .flow-node.node-clear { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+    .flow-node.node-unsure { border-color: var(--warn); box-shadow: 0 0 0 2px var(--warn-soft); }
+    .flow-node-title { font-size: 0.84rem; font-weight: 800; line-height: 1.25; }
+    .flow-node-sub { font-size: 0.72rem; opacity: 0.82; margin-top: 0.2rem; }
+    .flow-arrow {
+      font-size: 1.15rem; font-weight: 800; color: var(--primary);
+      user-select: none; flex-shrink: 0;
+    }
+    .flow-track.vertical .flow-arrow {
+      text-align: center; transform: rotate(90deg); align-self: center;
+    }
+
+    /* Per-Concept Mini Visual Diagram */
+    .concept-diagram {
+      margin: 0.75rem 0;
+      padding: 0.65rem 0.75rem;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px dashed color-mix(in srgb, var(--card-accent, var(--primary)) 45%, transparent);
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+    [data-theme="dark"] .concept-diagram { background: rgba(15, 14, 26, 0.45); }
+    .diag-box {
+      flex: 1;
+      min-width: 140px;
+      padding: 0.42rem 0.65rem;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+      line-height: 1.3;
+    }
+    .diag-tag {
+      display: block;
+      font-size: 0.66rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--card-accent, var(--primary));
+      margin-bottom: 0.12rem;
+    }
+    .diag-arrow { font-weight: 800; color: var(--card-accent, var(--primary)); font-size: 0.95rem; }
+
+    .concept-card.is-clear { border-left: 4px solid var(--accent); }
+    .concept-card.is-unsure { border-left: 4px solid var(--warn); }
+    .concept-card.flash { box-shadow: 0 0 0 3px var(--primary-soft); border-color: var(--primary); }
+
+    .concept-top {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 0.6rem; margin-bottom: 0.55rem;
+    }
+    .concept-top h3 { font-size: 1.08rem; }
+    .eval-btns { display: inline-flex; gap: 0.35rem; }
+    .eval-chip {
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--text-muted); border-radius: 999px;
+      padding: 0.22rem 0.65rem; font: inherit; font-size: 0.76rem; font-weight: 700;
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .eval-chip.active-clear { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+    .eval-chip.active-unsure { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); }
+
+    .def-box {
+      background: var(--surface);
+      border-left: 3px solid var(--accent);
+      padding: 0.55rem 0.75rem;
+      border-radius: 0 8px 8px 0;
+      margin-bottom: 0.65rem;
+      font-size: 0.94rem;
+    }
+    .concept-card ul { padding-left: 1.25rem; margin-bottom: 0.7rem; }
+    .concept-card li { margin-bottom: 0.28rem; }
+
+    .meta-boxes {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.65rem;
+    }
+    .formula-box {
+      background: var(--surface); border: 1px dashed var(--primary);
+      border-radius: 8px; padding: 0.55rem 0.75rem; font-size: 0.87rem;
+    }
+    .formula-box code { font-family: var(--font-mono); font-weight: 700; color: var(--primary); }
+    .code-block-wrap {
+      margin: 0.7rem 0;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid #2e2c48;
+      background: #141422;
+      color: #e2e8f0;
+    }
+    .code-block-head {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 0.35rem 0.75rem;
+      background: #1e1d30;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: #a5b4fc;
+    }
+    .copy-code-btn {
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.08);
+      color: #fff; font: inherit; font-size: 0.72rem; font-weight: 700;
+      padding: 0.16rem 0.55rem; border-radius: 6px; cursor: pointer;
+    }
+    .copy-code-btn:hover { background: var(--primary); border-color: var(--primary); }
+    pre.code-block {
+      margin: 0;
+      padding: 0.75rem 0.9rem;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      line-height: 1.5;
+      white-space: pre;
+    }
+    .example-box {
+      background: var(--accent-soft); border: 1px solid rgba(15, 157, 118, 0.25);
+      border-radius: 8px; padding: 0.55rem 0.75rem; font-size: 0.87rem;
+    }
+
+    .recall-blur .concept-card strong.recall-term {
+      filter: blur(5px); background: var(--primary-soft);
+      border-radius: 4px; padding: 0 3px; cursor: pointer; user-select: none;
+      transition: filter 0.18s ease;
+    }
+    .recall-blur .concept-card strong.recall-term:hover,
+    .recall-blur .concept-card strong.recall-term.revealed { filter: blur(0); }
+
+    .top5-box {
+      margin-top: 1.25rem;
+      border: 2px solid var(--warn);
+      background: var(--warn-soft);
+      border-radius: 12px;
+      padding: 1.15rem 1.3rem;
+    }
+    .top5-box h3 { margin-bottom: 0.55rem; }
+    .top5-box ol { padding-left: 1.3rem; }
+    .top5-box li {
+      margin-bottom: 0.4rem; cursor: pointer;
+      padding: 0.18rem 0.35rem; border-radius: 6px;
+    }
+    .top5-box li:hover { background: rgba(217, 119, 6, 0.14); }
+
+    .gate-box {
+      margin-top: 1.35rem;
+      padding: 1.25rem;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      border-radius: 12px;
+    }
+    .clarify-row { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
+    .clarify-item {
+      margin-top: 0.6rem; padding: 0.65rem 0.85rem;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 8px; font-size: 0.9rem;
+      animation: fadeSlideUp 0.2s ease-out both;
+    }
+
+    /* Phase 2 Quiz */
+    .quiz-stats {
+      display: flex; align-items: center; flex-wrap: wrap; gap: 1rem;
+      margin-bottom: 1.15rem;
+    }
+    .quiz-dots { display: flex; gap: 0.35rem; align-items: center; }
+    .quiz-dot {
+      width: 11px; height: 11px; border-radius: 50%; background: var(--border);
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+    .quiz-dot.current { background: var(--primary); transform: scale(1.25); }
+    .quiz-dot.correct { background: var(--accent); }
+    .quiz-dot.wrong { background: var(--danger); }
+
+    .streak-pill {
+      background: var(--warn-soft); color: var(--warn);
+      padding: 0.35rem 0.8rem; border-radius: 999px;
+      font-size: 0.84rem; font-weight: 700;
+    }
+    .streak-pill.hot { animation: pulseRing 0.4s ease; }
+
+    .question-box {
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 1.35rem; background: var(--bg);
+      animation: fadeSlideUp 0.25s ease-out both;
+    }
+    .option-btn {
+      width: 100%; text-align: left;
+      background: var(--surface); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 0.82rem 1rem; margin-top: 0.55rem;
+      font: inherit; font-size: 0.94rem; cursor: pointer;
+      display: flex; align-items: center; gap: 0.75rem;
+      transition: all 0.15s ease;
+    }
+    .option-btn:hover:not(:disabled) {
+      border-color: var(--primary); background: var(--primary-soft);
+      transform: translateX(3px);
+    }
+    .option-btn:disabled { cursor: default; }
+    .option-btn.correct { border-color: var(--accent); background: var(--accent-soft); }
+    .option-btn.wrong { border-color: var(--danger); background: var(--danger-soft); }
+    .option-key {
+      width: 24px; height: 24px; border-radius: 6px;
+      background: var(--surface-alt); display: grid; place-items: center;
+      font-size: 0.78rem; font-weight: 800; flex-shrink: 0;
+    }
+
+    .feedback-box {
+      margin-top: 1rem; padding: 0.95rem 1.1rem;
+      border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface); animation: fadeSlideUp 0.2s ease-out both;
+    }
+    .feedback-box.ok { border-left: 4px solid var(--accent); }
+    .feedback-box.bad { border-left: 4px solid var(--danger); }
+
+    .results-box {
+      padding: 1.3rem; border: 1px solid var(--border);
+      border-radius: 12px; background: var(--bg);
+      animation: fadeSlideUp 0.28s ease-out both;
+    }
+    .gauge-row { display: flex; align-items: center; gap: 1.3rem; flex-wrap: wrap; }
+    .svg-gauge { position: relative; width: 106px; height: 106px; display: grid; place-items: center; }
+    .svg-gauge svg { width: 106px; height: 106px; transform: rotate(-90deg); }
+    .gauge-bg { fill: none; stroke: var(--surface-alt); stroke-width: 10; }
+    .gauge-arc {
+      fill: none; stroke: var(--primary); stroke-width: 10; stroke-linecap: round;
+      stroke-dasharray: 326.73; stroke-dashoffset: 326.73;
+      transition: stroke-dashoffset 0.85s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.3s ease;
+    }
+    .gauge-pct { position: absolute; font-size: 1.32rem; font-weight: 800; }
+
+    /* Celebration Crackers Canvas & Motivation Tiers */
+    #crackersCanvas {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 80;
+    }
+    .motivation-banner {
+      margin-top: 1rem; padding: 0.9rem 1.05rem;
+      border-radius: 10px; font-size: 0.92rem; font-weight: 600;
+      border-left: 4px solid var(--primary);
+      background: var(--primary-soft);
+      animation: fadeSlideUp 0.25s ease-out both;
+    }
+    .motivation-banner.tier-perfect {
+      background: linear-gradient(135deg, #ecfdf5, #fef3c7, #f5f3ff);
+      border-left-color: var(--accent);
+      color: #14532d;
+    }
+    .motivation-banner.tier-great {
+      background: var(--accent-soft);
+      border-left-color: var(--accent);
+    }
+    .motivation-banner.tier-average {
+      background: #eff6ff;
+      border-left-color: #2563eb;
+      color: #1e3a8a;
+    }
+    .motivation-banner.tier-low {
+      background: #fff7ed;
+      border-left-color: var(--warn);
+      color: #7c2d12;
+    }
+    [data-theme="dark"] .motivation-banner.tier-perfect { background: rgba(16, 185, 129, 0.18); color: #d1fae5; }
+    [data-theme="dark"] .motivation-banner.tier-average { background: rgba(59, 130, 246, 0.18); color: #dbeafe; }
+    [data-theme="dark"] .motivation-banner.tier-low { background: rgba(249, 115, 22, 0.18); color: #ffedd5; }
+
+    /* History Drawer & Toast */
+    .drawer { position: fixed; inset: 0; z-index: 50; }
+    .drawer-bg { position: absolute; inset: 0; background: rgba(10, 12, 24, 0.5); }
+    .drawer-panel {
+      position: absolute; top: 0; right: 0; bottom: 0; width: min(380px, 92vw);
+      background: var(--surface); border-left: 1px solid var(--border);
+      padding: 1.25rem; overflow-y: auto;
+    }
+    .history-item {
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 0.75rem; margin-top: 0.65rem; background: var(--bg); cursor: pointer;
+    }
+    .history-item:hover { border-color: var(--primary); }
+
+    .quiz-cat-bar {
+      display: flex; align-items: center; flex-wrap: wrap; gap: 0.45rem;
+      margin-bottom: 1rem; padding: 0.65rem 0.85rem;
+      background: var(--surface-alt); border: 1px solid var(--border); border-radius: 10px;
+    }
+    .cat-chip {
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      padding: 0.3rem 0.75rem; border-radius: 999px; font: inherit; font-size: 0.8rem; font-weight: 700;
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .cat-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .toast {
+      position: fixed; bottom: 1.25rem; right: 1.25rem; z-index: 60;
+      background: var(--text); color: var(--surface);
+      padding: 0.65rem 1rem; border-radius: 10px;
+      font-size: 0.86rem; font-weight: 600; box-shadow: var(--shadow);
+      animation: fadeSlideUp 0.2s ease-out both;
+    }
+
+    /* Auth Modal & Header User Chip */
+    .user-chip {
+      display: inline-flex; align-items: center; gap: 0.45rem;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      padding: 0.24rem 0.35rem 0.24rem 0.3rem;
+      border-radius: 999px; font-size: 0.8rem; font-weight: 600; color: #fff;
+    }
+    .avatar-dot {
+      width: 24px; height: 24px; border-radius: 50%;
+      background: #fff; color: var(--primary);
+      display: grid; place-items: center; font-weight: 800; font-size: 0.76rem;
+    }
+    .logout-mini {
+      border: none; background: rgba(0, 0, 0, 0.22); color: #fff;
+      font: inherit; font-size: 0.74rem; font-weight: 700;
+      padding: 0.2rem 0.55rem; border-radius: 999px; cursor: pointer;
+    }
+    .logout-mini:hover { background: rgba(0, 0, 0, 0.38); }
+
+    .modal {
+      position: fixed; inset: 0; z-index: 55;
+      display: grid; place-items: center; padding: 1rem;
+    }
+    .modal-bg { position: absolute; inset: 0; background: rgba(10, 12, 24, 0.55); backdrop-filter: blur(4px); }
+    .modal-card {
+      position: relative; width: min(430px, 96vw);
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 1.5rem; box-shadow: var(--shadow);
+      animation: fadeSlideUp 0.22s ease-out both;
+    }
+    .auth-tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem;
+      background: var(--bg); border: 1px solid var(--border);
+      padding: 0.25rem; border-radius: 10px; margin: 0.9rem 0 1rem;
+    }
+    .auth-tab {
+      border: none; background: transparent; color: var(--text-muted);
+      font: inherit; font-size: 0.88rem; font-weight: 700;
+      padding: 0.5rem; border-radius: 7px; cursor: pointer;
+    }
+    .auth-tab.active { background: var(--primary); color: #fff; }
+    .pw-wrap { position: relative; }
+    .pw-toggle {
+      position: absolute; right: 0.65rem; top: 50%; transform: translateY(-50%);
+      border: none; background: transparent; color: var(--primary);
+      font: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+    }
+    .auth-error {
+      margin-top: 0.75rem; padding: 0.55rem 0.75rem;
+      border-radius: 8px; background: var(--danger-soft);
+      border: 1px solid var(--danger); color: var(--danger);
+      font-size: 0.84rem; font-weight: 600;
+    }
+
+    .upload-zone {
+      border: 1.5px dashed color-mix(in srgb, var(--primary) 45%, var(--border));
+      background: var(--surface-alt);
+      border-radius: 12px;
+      padding: 0.9rem 1rem;
+      margin-bottom: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .upload-zone.dragover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .upload-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .upload-status {
+      margin-bottom: 0.85rem;
+      padding: 0.65rem 0.85rem;
+      border-radius: 9px;
+      background: var(--primary-soft);
+      border: 1px solid var(--primary);
+      font-size: 0.85rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .img-preview-thumb {
+      max-height: 54px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+    .uploaded-files-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem;
+      margin-bottom: 0.9rem;
+    }
+    .uploaded-file-chip {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.35rem 0.55rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      max-width: 230px;
+    }
+    .uploaded-file-chip img {
+      width: 34px; height: 34px; object-fit: cover; border-radius: 6px;
+    }
+    .uploaded-file-name {
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .remove-file-btn {
+      border: none;
+      background: var(--danger-soft);
+      color: var(--danger);
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      font-size: 0.78rem; font-weight: 800;
+      cursor: pointer;
+      display: grid; place-items: center;
+      flex-shrink: 0;
+    }
+    .remove-file-btn:hover { background: var(--danger); color: #fff; }
+
+    .footer {
+      text-align: center;
+      padding: 1.25rem;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+    }
+  </style>
+</head>
+<body class="home-mode">
+  <div id="ambientLights" aria-hidden="true">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+    <div class="ambient-orb orb-3"></div>
+    <div id="cursorSpotlight" class="cursor-spotlight"></div>
+  </div>
+
+  <!-- Classy Side-Border Rocket + Flowing Ribbon (Viewport Fixed) -->
+  <div class="home-rocket-border" aria-hidden="true">
+    <svg class="rocket-svg-ship" viewBox="0 0 64 64" fill="none">
+      <path d="M32 6C42 14 46 28 44 42L20 42C18 28 22 14 32 6Z" fill="url(#rocketBodyGrad)" stroke="#f5f3ff" stroke-width="1.8"/>
+      <circle cx="32" cy="24" r="5" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+      <path d="M20 34L12 44L21 42Z" fill="#ec4899"/>
+      <path d="M44 34L52 44L43 42Z" fill="#ec4899"/>
+      <path d="M27 42L32 54L37 42Z" fill="#fbbf24"/>
+      <defs>
+        <linearGradient id="rocketBodyGrad" x1="20" y1="6" x2="44" y2="42" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="60%" stop-color="#ddd6fe"/>
+          <stop offset="100%" stop-color="#a78bfa"/>
+        </linearGradient>
+      </defs>
+    </svg>
+    <svg class="ribbon-svg-trail" viewBox="0 0 90 380" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="rocketRibbonGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#fbbf24"/>
+          <stop offset="35%" stop-color="#ec4899"/>
+          <stop offset="70%" stop-color="#8b5cf6"/>
+          <stop offset="100%" stop-color="#22d3ee" stop-opacity="0.85"/>
+        </linearGradient>
+      </defs>
+      <path class="ribbon-path-main" d="M45,2 C76,72 16,138 48,205 C78,268 18,324 45,380"/>
+      <path class="ribbon-path-shimmer" d="M45,2 C76,72 16,138 48,205 C78,268 18,324 45,380"/>
+      <circle cx="24" cy="96" r="2.5" fill="#fbbf24" opacity="0.8"/>
+      <circle cx="68" cy="212" r="2" fill="#38bdf8" opacity="0.85"/>
+      <circle cx="26" cy="304" r="2.5" fill="#ec4899" opacity="0.75"/>
+    </svg>
+  </div>
+
+  <header class="app-front">
+    <div class="brand">
+      <div class="brand-title-wrap">
+        <h1>&#10022; NoteQuiz</h1>
+        <span class="brand-tagline">be a code warrior</span>
+      </div>
+      <span class="phase-tag">AI Study Buddy</span>
+    </div>
+
+    <nav class="stepper" aria-label="Learning phases">
+      <button id="stepHome" class="step-btn active" type="button">Home</button>
+      <button id="stepSetup" class="step-btn" type="button">1. Upload Notes</button>
+      <button id="stepPhase1" class="step-btn" type="button" disabled>2. Phase 1 Notes</button>
+      <button id="stepPhase2" class="step-btn" type="button" disabled>3. Phase 2 Quiz</button>
+    </nav>
+
+    <div class="header-actions">
+      <button id="btnTimer" class="hdr-pill" type="button" title="Start or pause 25m focus sprint">
+        <span class="timer-dot"></span>
+        <span id="timerText">25:00</span>
+      </button>
+      <button id="btnHistory" class="hdr-pill" type="button">
+        History (<span id="historyCount">0</span>)
+      </button>
+      <button id="btnTheme" class="hdr-pill" type="button">Theme</button>
+      <button id="btnAuth" class="hdr-pill" type="button">Login / Sign Up</button>
+      <div id="userChip" class="user-chip hidden">
+        <span id="userAvatar" class="avatar-dot">U</span>
+        <span id="userNameLabel">Student</span>
+        <button id="btnLogout" class="logout-mini" type="button">Sign Out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container app-front">
+    <!-- HOME LANDING PAGE -->
+    <section id="viewHome" class="hero view-animate">
+      <p id="welcomeGreeting" class="small hidden" style="color:var(--primary); font-weight:700; margin-bottom:0.35rem;"></p>
+      <div class="hero-pill">&#10024; Two-Phase AI Study Companion</div>
+      <h2>Turn your notes into <span id="dynamicHeroWord">clear mastery &amp; quizzes.</span></h2>
+      <p>
+        Upload PDFs, snap note photos, or paste any chapter. Get instant visual flowcharts,
+        real-world examples, and adaptive quizzes.
+      </p>
+      <div class="feature-grid">
+        <div class="feature-card">
+          <span class="feature-icon">&#128196;</span>
+          <h3>Multi-PDF &amp; Image OCR</h3>
+          <p>Upload multiple textbook pages or handwritten notes at once.</p>
+        </div>
+        <div class="feature-card">
+          <span class="feature-icon">&#128506;</span>
+          <h3>Visual Revision Flowcharts</h3>
+          <p>Auto-built concept maps &amp; pastel cards for fast revision.</p>
+        </div>
+        <div class="feature-card">
+          <span class="feature-icon">&#127919;</span>
+          <h3>Adaptive Quiz &amp; Crackers</h3>
+          <p>True/False, MCQs, Short Answer &amp; 100% celebration pops.</p>
+        </div>
+      </div>
+      <div class="home-cta-wrap">
+        <button id="btnCrackSyllabus" class="btn-crack" type="button">
+          Let's Crack Syllabus
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M22 2L11 13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M22 2L15 22L11 13L2 9L22 2Z" fill="rgba(255,255,255,0.22)" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- STEP 1: UPLOAD & SETUP -->
+    <section id="viewSetup" class="card hidden view-animate">
+      <div class="chips-row">
+        <span class="small muted" style="font-weight:700;">Try a sample:</span>
+        <button class="chip sample-chip" data-sample="photosynthesis" type="button">Photosynthesis</button>
+        <button class="chip sample-chip" data-sample="bigo" type="button">Big-O Complexity</button>
+        <button class="chip sample-chip" data-sample="french_rev" type="button">French Revolution</button>
+        <button class="chip sample-chip" data-sample="supply_demand" type="button">Supply &amp; Demand</button>
+      </div>
+
+      <div id="uploadZone" class="upload-zone">
+        <div>
+          <strong class="small">Upload Notes (PDF or Image)</strong>
+          <div class="small muted">Drag &amp; drop a PDF or note photo here, or choose a file to extract text automatically.</div>
+        </div>
+        <div class="upload-actions">
+          <input id="pdfFileInput" type="file" accept=".pdf,application/pdf" multiple class="hidden" />
+          <input id="imgFileInput" type="file" accept="image/*" multiple class="hidden" />
+          <button id="btnUploadPdf" class="btn btn-outline btn-sm" type="button">Upload PDF(s)</button>
+          <button id="btnUploadImg" class="btn btn-soft btn-sm" type="button">Upload Image(s)</button>
+        </div>
+      </div>
+
+      <div id="uploadedFilesList" class="uploaded-files-list hidden"></div>
+
+      <div id="uploadStatus" class="upload-status hidden">
+        <img id="imgPreviewThumb" class="img-preview-thumb hidden" alt="Uploaded notes preview" />
+        <span id="uploadStatusText">Reading file...</span>
+      </div>
+
+      <label class="field-label" for="notesInput">Topic / Material</label>
+      <textarea id="notesInput" placeholder="Paste your topic, textbook chapter, lecture notes, or syllabus here..."></textarea>
+
+      <div class="live-stats-bar">
+        <div class="stat-pills">
+          <span class="stat-pill"><strong id="statWords">0</strong> words</span>
+          <span class="stat-pill"><strong id="statConcepts">0</strong> est. concepts</span>
+          <span class="stat-pill"><strong id="statFormulas">0</strong> formulas/dates</span>
+        </div>
+        <button id="btnClear" class="btn btn-outline btn-sm" type="button">Clear</button>
+      </div>
+
+      <div class="form-grid">
+        <div>
+          <span class="field-label">My Level</span>
+          <div class="segmented" role="radiogroup" aria-label="My Level">
+            <label><input type="radio" name="level" value="beginner" checked /><span>Beginner</span></label>
+            <label><input type="radio" name="level" value="intermediate" /><span>Intermediate</span></label>
+            <label><input type="radio" name="level" value="advanced" /><span>Advanced</span></label>
+          </div>
+        </div>
+        <div>
+          <label class="field-label" for="goalInput">Exam or Goal</label>
+          <input id="goalInput" type="text" value="midterm in 1 week" placeholder='e.g., "midterm in 1 week", "just want to understand it"' />
+          <div class="chips-row" style="margin-top:0.45rem; margin-bottom:0;">
+            <button class="chip goal-chip" data-goal="midterm in 1 week" type="button">Midterm in 1 week</button>
+            <button class="chip goal-chip" data-goal="just want to understand it" type="button">Just understand it</button>
+            <button class="chip goal-chip" data-goal="final exam tomorrow" type="button">Exam tomorrow</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="loaderBox" class="loader-box hidden">
+        <div class="spinner" aria-hidden="true"></div>
+        <div>
+          <div id="loaderStage" class="small" style="font-weight:700; color:var(--primary);">Analyzing material...</div>
+          <div class="loader-track"><div id="loaderFill" class="loader-fill"></div></div>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:0.65rem; flex-wrap:wrap;">
+        <button id="btnGeneratePhase1" class="btn" type="button">Begin Phase 1: Generate Notes &#10022;</button>
+      </div>
+    </section>
+
+    <!-- STEP 1: PHASE 1 NOTES -->
+    <section id="viewPhase1" class="card hidden view-animate">
+      <div class="section-header">
+        <div>
+          <div class="badges">
+            <span class="badge">PHASE 1 &bull; NOTES</span>
+            <span id="p1LevelBadge" class="badge badge-neutral">Beginner</span>
+            <span id="p1GoalBadge" class="badge badge-neutral">Midterm</span>
+          </div>
+          <h2 id="p1Title">Study Notes</h2>
+          <p id="p1Summary" class="muted small"></p>
+        </div>
+        <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+          <button id="btnEditInput" class="btn btn-outline btn-sm" type="button">Edit Input</button>
+          <button id="btnCopyMd" class="btn btn-outline btn-sm" type="button">Copy Markdown</button>
+        </div>
+      </div>
+
+      <div class="controls-bar">
+        <div class="readiness-wrap">
+          <div class="readiness-head">
+            <span>Phase 1 Readiness: <span id="readinessText" class="muted">0 / 0 checked</span></span>
+            <span id="readinessPct" style="color:var(--accent);">0%</span>
+          </div>
+          <div class="progress-track"><div id="readinessFill" class="progress-fill" style="width:0%"></div></div>
+        </div>
+        <div style="display:flex; align-items:center; gap:0.65rem; flex-wrap:wrap;">
+          <label style="display:inline-flex; align-items:center; gap:0.35rem; font-size:0.83rem; font-weight:600; cursor:pointer;">
+            <input id="toggleBlur" type="checkbox" /> Blur Key Terms
+          </label>
+          <input id="filterConcepts" type="search" placeholder="Filter concepts..." style="width:170px; padding:0.38rem 0.65rem; font-size:0.84rem;" />
+        </div>
+      </div>
+
+      <!-- Interactive Revision Flowchart -->
+      <section id="revisionFlowchartCard" class="flowchart-card" aria-label="Revision Flowchart">
+        <div class="flowchart-header">
+          <div>
+            <strong style="font-size:0.95rem;">Visual Revision Flowchart</strong>
+            <span class="small muted" style="margin-left:0.4rem;">(Click any step to jump to its notes)</span>
+          </div>
+          <div style="display:flex; gap:0.4rem;">
+            <button id="btnFlowLayout" class="btn btn-outline btn-sm" type="button">Vertical Map</button>
+            <button id="btnFlowToggle" class="btn btn-outline btn-sm" type="button">Hide Map</button>
+          </div>
+        </div>
+        <div id="flowchartTrack" class="flow-track"></div>
+      </section>
+
+      <div id="conceptsList"></div>
+
+      <div class="top5-box">
+        <h3>Top 5 Things to Remember <span class="small muted" style="font-weight:400;">(click to jump)</span></h3>
+        <ol id="top5List"></ol>
+      </div>
+
+      <div class="gate-box">
+        <h3>Do these notes make sense before moving on?</h3>
+        <p class="small muted">Mark concepts above, ask any clarifying question below, or start Phase 2 Quiz.</p>
+        <div id="clarifySuggestions" class="chips-row" style="margin-top:0.65rem; margin-bottom:0.4rem;"></div>
+        <div class="clarify-row">
+          <input id="clarifyInput" type="text" placeholder="Ask about a confusing term or concept..." />
+          <button id="btnClarify" class="btn btn-outline" type="button">Clarify</button>
+        </div>
+        <div id="clarifyLog"></div>
+        <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:0.75rem; margin-top:1rem;">
+          <button id="btnSimplify" class="btn btn-soft" type="button">Simplify to Beginner Level</button>
+          <button id="btnStartPhase2" class="btn" type="button">Yes, Notes Make Sense &rarr; Start Phase 2 Quiz</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 2: PHASE 2 QUIZ -->
+    <section id="viewPhase2" class="card hidden view-animate">
+      <div class="section-header">
+        <div>
+          <div class="badges">
+            <span class="badge badge-green">PHASE 2 &bull; ACTIVE QUIZ</span>
+            <span id="p2TopicBadge" class="badge badge-neutral">Topic</span>
+          </div>
+          <h2>Test Your Knowledge</h2>
+        </div>
+        <div style="display:flex; gap:0.45rem;">
+          <button id="btnBackPhase1" class="btn btn-outline btn-sm" type="button">&larr; Review Notes</button>
+          <button id="btnNewQuiz" class="btn btn-outline btn-sm" type="button">Restart Quiz</button>
+        </div>
+      </div>
+
+      <!-- Pre-Quiz Setup Interface (Shown before starting quiz) -->
+      <div id="quizSetupCard" class="question-box" style="margin-bottom:1rem;">
+        <h3 style="margin-bottom:0.35rem;">Customize Your Quiz</h3>
+        <p class="small muted" style="margin-bottom:0.85rem;">Choose your question type and how many unique questions (5–30) you want, then click Start Quiz.</p>
+
+        <div class="quiz-cat-bar" role="group" aria-label="Question category">
+          <span class="small muted" style="font-weight:700;">Question Type:</span>
+          <button class="cat-chip active" data-cat="all" type="button">All Mixed</button>
+          <button class="cat-chip" data-cat="oneword" type="button">One Word</button>
+          <button class="cat-chip" data-cat="short" type="button">Short Answer</button>
+          <button class="cat-chip" data-cat="detailed" type="button">Detailed Answer</button>
+        </div>
+
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem; margin-top:0.75rem;">
+          <div style="flex:1; min-width:220px;">
+            <label class="field-label" for="quizCountRange" style="margin-bottom:0.25rem;">
+              Number of Questions: <strong id="quizCountVal" style="color:var(--primary);">10</strong> (Min 5 &ndash; Max 30)
+            </label>
+            <input id="quizCountRange" type="range" min="5" max="30" value="10" style="width:100%; accent-color:var(--primary);" />
+          </div>
+          <button id="btnLaunchQuiz" class="btn" type="button">Start Quiz &#10022;</button>
+        </div>
+      </div>
+
+      <div id="quizStatsBar" class="quiz-stats hidden">
+        <div class="readiness-wrap">
+          <div class="readiness-head">
+            <span id="quizProgressLabel">Question 1 of 5</span>
+            <span id="quizScoreLabel">Score: 0 / 0</span>
+          </div>
+          <div class="progress-track"><div id="quizProgressFill" class="progress-fill" style="width:0%"></div></div>
+        </div>
+        <div id="quizDots" class="quiz-dots"></div>
+        <div id="streakPill" class="streak-pill">Streak: <strong id="streakCount">0</strong></div>
+      </div>
+
+      <div id="quizCard" class="question-box">
+        <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem;">
+          <span id="qType" class="badge">Multiple Choice</span>
+          <span id="qConcept" class="small muted"></span>
+        </div>
+        <h3 id="qPrompt" style="margin-bottom:0.75rem;"></h3>
+        <div id="qOptions"></div>
+        <div id="qTextWrap" class="clarify-row hidden" style="margin-top:0.75rem;">
+          <input id="qTextInput" type="text" placeholder="Type the key term..." autocomplete="off" />
+          <button id="btnCheckText" class="btn" type="button">Check</button>
+        </div>
+        <p class="small muted" style="margin-top:0.75rem;">Shortcuts: Press <strong>A–D</strong> (or <strong>1–4</strong>) to answer, <strong>Enter</strong> for next.</p>
+        <div id="qFeedback" class="feedback-box hidden">
+          <strong id="qFeedbackTitle"></strong>
+          <p id="qFeedbackBody" class="small" style="margin-top:0.25rem;"></p>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-top:0.85rem;">
+          <button id="btnPrevQ" class="btn btn-outline btn-sm" type="button" disabled>&larr; Previous</button>
+          <button id="btnNextQ" class="btn btn-sm" type="button">Next Question &rarr;</button>
+        </div>
+      </div>
+
+      <div id="quizResults" class="results-box hidden">
+        <div class="gauge-row">
+          <div class="svg-gauge">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="gauge-bg" cx="60" cy="60" r="52" />
+              <circle id="gaugeArc" class="gauge-arc" cx="60" cy="60" r="52" />
+            </svg>
+            <span id="finalPct" class="gauge-pct">0%</span>
+          </div>
+          <div>
+            <h3 id="finalVerdict">Quiz Complete!</h3>
+            <p id="finalDesc" class="muted"></p>
+          </div>
+        </div>
+        <div id="motivationBanner" class="motivation-banner hidden"></div>
+        <div id="weakBox" class="hidden" style="margin-top:1rem; padding:0.85rem; border-radius:10px; background:var(--warn-soft); border:1px solid var(--warn);">
+          <strong class="small">Review weak concepts in Phase 1:</strong>
+          <div id="weakChips" class="chips-row" style="margin-top:0.5rem; margin-bottom:0;"></div>
+        </div>
+        <div style="display:flex; gap:0.65rem; flex-wrap:wrap; margin-top:1.15rem;">
+          <button id="btnResultsNotes" class="btn btn-outline" type="button">&larr; Review Phase 1 Notes</button>
+          <button id="btnResultsRetry" class="btn" type="button">Retake Quiz</button>
+          <button id="btnPopAgain" class="btn btn-soft hidden" type="button">Pop Crackers Again &#127878;</button>
+          <button id="btnResultsNew" class="btn btn-soft" type="button">New Topic</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <canvas id="crackersCanvas" class="hidden" aria-hidden="true"></canvas>
+
+  <!-- Paper Airplane Page Transition Overlay -->
+  <div id="planeOverlay" class="hidden" aria-hidden="true">
+    <svg class="plane-trail-svg" viewBox="0 0 1000 500" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="trailGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.25" />
+          <stop offset="50%" stop-color="#a78bfa" stop-opacity="0.8" />
+          <stop offset="85%" stop-color="#ec4899" stop-opacity="0.95" />
+          <stop offset="100%" stop-color="#fbbf24" stop-opacity="0.9" />
+        </linearGradient>
+      </defs>
+      <path class="plane-trail-path" d="M -40,390 C 220,70 460,310 660,240 C 820,185 940,95 1060,45" />
+    </svg>
+    <svg class="plane-runner" viewBox="0 0 64 64" fill="none">
+      <path d="M58 6L6 29L25 36L32 56L58 6Z" fill="#ffffff" stroke="#8b5cf6" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M58 6L25 36L32 56L37 40L58 6Z" fill="#f3e8ff" stroke="#8b5cf6" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M25 36L58 6" stroke="#ec4899" stroke-width="2.2" stroke-linecap="round"/>
+    </svg>
+  </div>
+
+  <aside id="drawerHistory" class="drawer hidden" aria-label="Study History">
+    <div id="drawerBg" class="drawer-bg"></div>
+    <div class="drawer-panel">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3>Saved Sessions</h3>
+        <button id="btnCloseHistory" class="btn btn-outline btn-sm" type="button">Close</button>
+      </div>
+      <div id="historyList"></div>
+    </div>
+  </aside>
+
+  <!-- Login / Sign Up Modal -->
+  <div id="authModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <div id="authBg" class="modal-bg"></div>
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 id="authTitle">Sign In to NoteQuiz</h3>
+        <button id="btnCloseAuth" class="btn btn-outline btn-sm" type="button">Close</button>
+      </div>
+      <p class="small muted" style="margin-top:0.25rem;">Save your study notes &amp; quiz history per account.</p>
+
+      <div class="auth-tabs" role="tablist">
+        <button id="tabSignIn" class="auth-tab active" type="button">Sign In</button>
+        <button id="tabSignUp" class="auth-tab" type="button">Create Account</button>
+      </div>
+
+      <form id="authForm">
+        <div id="authNameWrap" class="hidden" style="margin-bottom:0.85rem;">
+          <label class="field-label" for="authName">Full Name</label>
+          <input id="authName" type="text" placeholder="e.g., Alex Morgan" />
+        </div>
+        <div style="margin-bottom:0.85rem;">
+          <label class="field-label" for="authEmail">Email Address</label>
+          <input id="authEmail" type="email" required placeholder="you@example.com" />
+        </div>
+        <div style="margin-bottom:0.5rem;">
+          <label class="field-label" for="authPassword">Password</label>
+          <div class="pw-wrap">
+            <input id="authPassword" type="password" required minlength="6" placeholder="At least 6 characters" style="padding-right:3.5rem;" />
+            <button id="btnTogglePw" class="pw-toggle" type="button">Show</button>
+          </div>
+        </div>
+        <div id="authError" class="auth-error hidden"></div>
+        <div style="display:flex; flex-direction:column; gap:0.55rem; margin-top:1rem;">
+          <button id="btnAuthSubmit" class="btn" type="submit" style="width:100%;">Sign In</button>
+          <button id="btnGuestContinue" class="btn btn-outline" type="button" style="width:100%;">Continue as Guest</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <footer class="footer">NoteQuiz | Hackathon Phase 1 Project &mdash; Dynamic Study Buddy</footer>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const SAMPLES = {
+        photosynthesis: {
+          goal: "midterm in 1 week",
+          text: `Photosynthesis is the biochemical process by which plants, algae, and cyanobacteria convert light energy into chemical energy stored in glucose.
+Chloroplast: The specialized plant cell organelle where photosynthesis takes place, containing chlorophyll pigment that absorbs red and blue light while reflecting green.
+Light-Dependent Reactions: Occur in thylakoid membranes and split water (H2O) using sunlight, releasing oxygen (O2) and producing ATP and NADPH.
+Calvin Cycle: Occurs in the stroma of the chloroplast, using ATP and NADPH to fix CO2 into three-carbon sugars that form glucose (C6H12O6).
+Overall Equation: 6 CO2 + 6 H2O + light energy -> C6H12O6 + 6 O2.`
+        },
+        bigo: {
+          goal: "technical interview prep",
+          text: `Big-O Notation describes the upper bound of an algorithm's time or space growth rate as input size n approaches infinity.
+O(1) Constant Time: Execution takes the same time regardless of input size, such as array indexing or hash table lookup.
+O(log n) Logarithmic Time: The problem size halves every step, exemplified by Binary Search on a sorted array.
+O(n) Linear Time: Work scales directly with input size n, such as scanning an unsorted array.
+O(n^2) Quadratic Time: Nested loops comparing every pair of items, such as Bubble Sort in the worst case.`
+        },
+        french_rev: {
+          goal: "midterm in 1 week",
+          text: `The French Revolution (1789-1799) was a period of radical upheaval in France that overthrew the absolute monarchy.
+Three Estates System: Society was divided into Clergy (First Estate), Nobility (Second Estate), and Commoners (Third Estate, 98% of the population) who paid nearly all taxes.
+Storming of the Bastille (July 14, 1789): Parisian revolutionaries seized the royal fortress, symbolizing the collapse of tyranny.
+Reign of Terror (1793-1794): Led by Maximilien Robespierre, tens of thousands were executed to defend the republic.
+Rise of Napoleon Bonaparte (1799): Ended political instability via the Coup of 18 Brumaire and spread the Napoleonic Code.`
+        },
+        supply_demand: {
+          goal: "just want to understand it",
+          text: `Law of Demand: Ceteris paribus, as the price of a good rises, the quantity demanded falls, creating a downward-sloping curve.
+Law of Supply: As the price of a good rises, producers supply a greater quantity, creating an upward-sloping curve.
+Market Equilibrium: The price P* and quantity Q* where quantity demanded equals quantity supplied (Qd = Qs).
+Price Elasticity of Demand: Measures buyer sensitivity to price changes via Ed = (% change in Qd) / (% change in Price).`
+        }
+      };
+
+      const STOPWORDS = new Set([
+        "the","and","for","that","with","this","from","are","was","were","have","has","had",
+        "not","but","what","when","where","which","who","will","can","into","about","such"
+      ]);
+
+      const state = {
+        view: "home",
+        notes: null,
+        conceptStatus: {},
+        quiz: [],
+        quizCategory: "all",
+        quizCount: 20,
+        quizStatuses: [],
+        quizAnswers: [],
+        askedPrompts: new Set(),
+        qIdx: 0,
+        score: 0,
+        answered: 0,
+        streak: 0,
+        missed: new Set(),
+        history: [],
+        uploadedFiles: [], // { id, name, type, text, thumbUrl }
+        user: null, // { name, email }
+        authMode: "signin", // "signin" | "signup"
+        timerSec: 25 * 60,
+        timerRunning: false,
+        timerId: null
+      };
+
+      const $ = (id) => document.getElementById(id);
+      const esc = (s) => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;");
+      const stripMd = (s) => String(s).replace(/\*\*/g, "");
+      const fmtMd = (s, blurMark = false) => {
+        const tag = blurMark ? '<strong class="recall-term" title="Click to reveal">$1</strong>' : "<strong>$1</strong>";
+        return esc(s).replace(/\*\*([^*]+)\*\*/g, tag).replace(/`([^`]+)`/g, "<code>$1</code>");
+      };
+
+      let toastTimer;
+      function toast(msg) {
+        $("toast").textContent = msg;
+        $("toast").classList.remove("hidden");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => $("toast").classList.add("hidden"), 2500);
+      }
+
+      const IGNORE_SHORT = new Set(["NO","SO","OH","IN","ON","OF","TO","IS","IT","OR","AS","AT","BY","AN","IF","WE","HE","DO","GO","UP","II","III","IV","VI","VII"]);
+
+      function extractTerms(text) {
+        const set = new Set();
+        (text.match(/\b[A-Z][A-Z0-9]{2,6}\b|\bO\([^)]+\)/g) || []).forEach((m) => {
+          if (!IGNORE_SHORT.has(m)) set.add(m);
+        });
+        (text.match(/\b[A-Z][a-z]{2,}(?:\s+(?:of|the|and)?\s*[A-Z][a-z]{2,}){0,2}\b/g) || []).forEach((m) => {
+          if (m.length > 3 && !STOPWORDS.has(m.toLowerCase()) && !IGNORE_SHORT.has(m.toUpperCase())) set.add(m);
+        });
+        return [...set].slice(0, 6);
+      }
+
+      function boldTerms(text, terms) {
+        let out = text;
+        [...terms].sort((a, b) => b.length - a.length).forEach((t) => {
+          if (t.length < 2) return;
+          const e = t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          const sb = /^\w/.test(t) ? "\\b" : "";
+          const eb = /\w$/.test(t) ? "\\b" : "";
+          out = out.replace(new RegExp(`(?<!\\*)${sb}(${e})${eb}(?!\\*)`, "gi"), "**$1**");
+        });
+        return out;
+      }
+
+      function findFormulaOrDate(text) {
+        // Match full chemical / math equations (e.g. 2Mg + O2 -> 2MgO, F = ma, O(n log n))
+        const chem = text.match(/[A-Za-z0-9()+\s]{2,}\s*(?:->|→|=>|=)\s*[A-Za-z0-9()+\s]{2,}/);
+        if (chem && chem[0].trim().length >= 6) return { kind: "Key Formula / Equation", value: chem[0].trim() };
+        const bigO = text.match(/\bO\((?:1|n|log\s*n|n\s*log\s*n|n\^2|2\^n)\)/i);
+        if (bigO) return { kind: "Complexity", value: bigO[0].trim() };
+        const dt = text.match(/\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}(?:,\s*\d{4})?|\b\d{4}(?:\s*[-–]\s*\d{4})?\b/i);
+        if (dt) return { kind: "Key Date / Era", value: dt[0].trim() };
+        return null;
+      }
+
+      function makeExample(heading, body) {
+        const low = `${heading} ${body}`.toLowerCase();
+        if (low.includes("chloroplast") || low.includes("chlorophyll")) return "Spinach leaves appear green because chlorophyll absorbs red/blue wavelengths and reflects green light.";
+        if (low.includes("light-dependent")) return "Like solar panels charging a battery, light-dependent reactions charge ATP/NADPH and release oxygen bubbles.";
+        if (low.includes("calvin")) return "Greenhouses sometimes add CO2 so plants run the Calvin Cycle faster to build more sugar.";
+        if (low.includes("o(1)")) return "Looking up a user profile by ID in a hash map takes ~1ms whether there are 100 or 100M users.";
+        if (low.includes("log n") || low.includes("binary search")) return "Finding a word in a 1,000-page dictionary by halving each time takes at most ~10 flips.";
+        if (low.includes("n^2") || low.includes("quadratic")) return "If everyone at a party shakes hands with everyone else, 1,000 guests need nearly 500,000 handshakes.";
+        if (low.includes("bastille")) return "France celebrates Bastille Day every July 14th, marking the dismantling of unchecked royal power.";
+        if (low.includes("estates")) return "Like a group project where 98% do all the work while 2% get two-thirds of the votes.";
+        if (low.includes("elasticity")) return "Coffee shop price hikes lose buyers fast (elastic), while insulin buyers must still buy it (inelastic).";
+        if (low.includes("equilibrium")) return "When concert tickets are priced at equilibrium, seats sell cleanly with no scalper shortages or empty rows.";
+        return `Spot how **${heading}** behaves in a real everyday system—connecting the rule directly to an observable outcome.`;
+      }
+
+      function updateLiveStats() {
+        const val = $("notesInput").value.trim();
+        const words = val ? val.split(/\s+/).length : 0;
+        const lines = val ? val.split(/\r?\n+/).filter((l) => l.trim().length > 0) : [];
+        const sents = val ? val.split(/(?<=[.!?])\s+/).filter(Boolean) : [];
+        const est = !val ? 0 : lines.length >= 3 ? Math.min(6, lines.length) : Math.min(6, Math.max(2, Math.ceil(sents.length / 2)));
+        const fCount = (val.match(/(?:=|->|O\([^)]+\)|\b\d{4}\b)/g) || []).length;
+        $("statWords").textContent = words;
+        $("statConcepts").textContent = est;
+        $("statFormulas").textContent = fCount;
+      }
+
+      function splitCleanSentences(text) {
+        return text
+          .replace(/(?<=\b\d)\.\s+/g, ") ") // avoid splitting on "1. "
+          .replace(/\b(e\.g|i\.e|etc)\./gi, "$1")
+          .split(/(?<=[.!?])\s+(?=[A-Z(])/)
+          .map((s) => s.trim())
+          .filter((s) => s.length > 8);
+      }
+
+      function buildNotes(material, level, goal) {
+        const lines = material.split(/\r?\n+/).map((l) => l.trim()).filter(Boolean);
+
+        // Group lines into logical topic sections instead of crushing into 6 cards
+        const sections = [];
+        let current = null;
+
+        lines.forEach((line) => {
+          const isHeadingLine =
+            /^(?:\d+\.|[A-Z][A-Za-z0-9\s,&/-]{2,55}:)/.test(line) ||
+            (line.length < 55 && !/[.!?]$/.test(line) && /^[A-Z]/.test(line));
+
+          if (isHeadingLine && (!current || current.lines.length > 0)) {
+            const colon = line.match(/^([^:]{3,60}):\s*(.*)$/);
+            const heading = (colon ? colon[1] : line.replace(/^\d+\.\s*/, "")).trim();
+            const rest = colon ? colon[2].trim() : "";
+            current = { heading, lines: rest ? [rest] : [] };
+            sections.push(current);
+          } else {
+            if (!current) {
+              current = { heading: extractTerms(line)[0] || `Topic ${sections.length + 1}`, lines: [] };
+              sections.push(current);
+            }
+            current.lines.push(line);
+          }
+        });
+
+        const concepts = sections.slice(0, 14).map((sec, idx) => {
+          const rawBody = sec.lines.join("\n").trim() || sec.heading;
+          let codeSnippet = null;
+          let textOnly = rawBody;
+
+          // 1. Detect fenced ```lang ... ``` blocks
+          const fenced = rawBody.match(/```([a-zA-Z0-9+#]*)\s*\n([\s\S]*?)```/);
+          if (fenced) {
+            codeSnippet = { lang: fenced[1] || "code", code: fenced[2].trim() };
+            textOnly = rawBody.replace(fenced[0], "").trim() || sec.heading;
+          } else {
+            // 2. Detect code-like lines (C++, Python, JS, Java, SQL)
+            const codeLines = sec.lines.filter((l) =>
+              /^(?:#include|using\s+namespace|int\s+|void\s+|def\s+|class\s+|function\s+|const\s+|let\s+|var\s+|public\s+|cout\s*<<|printf\(|print\(|console\.log|SELECT\s+|for\s*\(|while\s*\(|if\s*\(|return\b|[{}];?$)/.test(l) ||
+              (/[;{}]$/.test(l) && /[=()]/.test(l))
+            );
+            if (codeLines.length >= 1) {
+              const lang = /#include|cout|std::/.test(rawBody) ? "cpp" : /\bdef\s+|print\(/.test(rawBody) ? "python" : /\bSELECT\s+/i.test(rawBody) ? "sql" : "code";
+              codeSnippet = { lang, code: codeLines.join("\n") };
+              const proseLines = sec.lines.filter((l) => !codeLines.includes(l));
+              textOnly = proseLines.join(" ").trim() || sec.heading;
+            }
+          }
+
+          const sents = splitCleanSentences(textOnly);
+          const terms = extractTerms(`${sec.heading} ${textOnly}`);
+          const prefix = level === "beginner" ? "In simple terms, " : level === "advanced" ? "Technically, " : "";
+
+          // Extract real example directly from the user's notes if present
+          const exSent = sents.find((s) => /\b(?:example|like|e\.g|such as|observe|rusting|burning|conversion)\b/i.test(s));
+          const example = exSent ? stripMd(exSent) : makeExample(sec.heading, textOnly);
+
+          return {
+            heading: sec.heading || `Topic ${idx + 1}`,
+            definition: prefix + boldTerms(sents[0] || textOnly, terms),
+            bullets: sents.slice(1, 5).map((s) => boldTerms(s, terms)),
+            formulaOrDate: findFormulaOrDate(textOnly),
+            codeSnippet,
+            example
+          };
+        });
+
+        const title = (sections[0]?.heading || lines[0] || "Study Topic").slice(0, 60);
+        const top5 = concepts.slice(0, 5).map((c) => `**${c.heading}**: ${stripMd(c.definition).slice(0, 115)}`);
+        while (top5.length < 5) top5.push(`Review **bold key terms** and test yourself in **Phase 2 Quiz** for "${goal}".`);
+
+        return {
+          id: `nq_${Date.now()}`,
+          title,
+          level,
+          goal,
+          summary: `${level.charAt(0).toUpperCase() + level.slice(1)}-level notes across ${concepts.length} topics tailored for "${goal}".`,
+          concepts,
+          top5
+        };
+      }
+
+      function buildQuiz(notes, category = "all", desiredCount = 10) {
+        const rawCs = notes.concepts || [];
+        const cleanSentence = (s) => stripMd(s).replace(/^(?:In simple terms,\s*|Technically,\s*)/i, "").trim();
+
+        const isNoiseHeading = (h) =>
+          /^(?:\d+(?:\.\d+)*\s+|chapter\b|unit\b|module\b|section\b|introduction\b|intro\b|overview\b|summary\b|table of contents\b|page\s*\d+|topic\s*\d*$)/i.test(
+            (h || "").trim()
+          ) || /\?$/.test((h || "").trim());
+
+        const isNoiseSentence = (s) =>
+          !s ||
+          s.length < 28 ||
+          s.split(/\s+/).length < 5 ||
+          /^(?:\d+(?:\.\d+)+\b|chapter\s+\d+|page\s+\d+|table of contents|objectives?:)/i.test(s) ||
+          /^[\d.\s]+$/.test(s);
+
+        // Collect meaningful educational facts from notes (never headings/TOC/section numbers)
+        const facts = [];
+        rawCs.forEach((c) => {
+          const conceptName = isNoiseHeading(c.heading) ? "" : c.heading.replace(/^\d+(?:\.\d+)*\s*/, "").trim();
+          const pool = [c.definition, ...(c.bullets || []), c.example].map(cleanSentence);
+          pool.forEach((sent) => {
+            if (!isNoiseSentence(sent)) {
+              facts.push({ concept: conceptName || notes.title || "Core Concept", sent, formulaOrDate: c.formulaOrDate });
+            }
+          });
+        });
+
+        const shuffle = (arr) => [...arr].sort(() => Math.random() - 0.5);
+        const candidates = [];
+
+        // Build plausible distractor pool from real concepts/terms in the same notes
+        const allTerms = [...new Set(
+          facts
+            .map((f) => f.concept)
+            .concat(facts.flatMap((f) => extractTerms(f.sent)))
+            .filter((t) => t && t.length >= 3 && !isNoiseHeading(t))
+        )];
+
+        facts.forEach((f, idx) => {
+          const s = f.sent;
+
+          // A. Inventor / Developer / Origin questions ("developed by X", "invented by X")
+          const whoMatch = s.match(/^(.{3,45}?)\s+(?:was|is)\s+(?:developed|invented|created|discovered|founded|designed)\s+by\s+([A-Z][A-Za-z.\s]{2,35}?)(?:\s+(?:at|in|during)\s+([^.,;]+))?[.,;]?$/i);
+          if (whoMatch) {
+            const subj = whoMatch[1].trim();
+            const person = whoMatch[2].trim();
+            const place = whoMatch[3] ? ` at ${whoMatch[3].trim()}` : "";
+            if (category === "all" || category === "oneword" || category === "short") {
+              candidates.push({
+                type: "text",
+                difficulty: "Easy",
+                typeLabel: category === "oneword" ? "One Word" : "Short Answer",
+                concept: f.concept,
+                prompt: `Who developed ${subj}?`,
+                answer: person,
+                explanation: `${subj} was developed by **${person}**${place}.`
+              });
+            }
+          }
+
+          // B. Cause-and-Effect / "Why" questions ("... because ...")
+          const whyMatch = s.match(/^(.{12,90}?)\s+because\s+(.{12,140})[.!?]?$/i);
+          if (whyMatch && (category === "all" || category === "short" || category === "detailed")) {
+            const effect = whyMatch[1].trim().replace(/^(?:this is|it is)\s+/i, "");
+            const reason = whyMatch[2].trim();
+            candidates.push({
+              type: category === "detailed" ? "explain" : "text",
+              difficulty: "Hard",
+              typeLabel: category === "detailed" ? "Detailed Answer" : "Short Answer",
+              concept: f.concept,
+              prompt: `Why ${effect.charAt(0).toLowerCase() + effect.slice(1)}?`,
+              answer: `Because ${reason}`,
+              keywords: extractTerms(reason).map((k) => k.toLowerCase()),
+              explanation: `**Why:** Because ${reason}.`
+            });
+          }
+
+          // C. Definition -> MCQ (with plausible same-topic distractors) & Fill-in-the-blank
+          const defMatch = s.match(/^([A-Za-z0-9\s()-]{3,40}?)\s+(?:is|are|refers to|means)\s+(.{18,160})[.!?]?$/i);
+          if (defMatch && !isNoiseHeading(defMatch[1])) {
+            const term = defMatch[1].trim();
+            const meaning = defMatch[2].trim();
+
+            if (category === "all") {
+              const distractors = allTerms.filter((t) => t.toLowerCase() !== term.toLowerCase()).slice(0, 3);
+              if (distractors.length >= 2) {
+                candidates.push({
+                  type: "mcq",
+                  difficulty: "Medium",
+                  typeLabel: "Multiple Choice",
+                  concept: f.concept,
+                  prompt: `Which of the following is defined as "${meaning}"?`,
+                  options: shuffle([term, ...distractors]),
+                  answer: term,
+                  explanation: `**${term}** is defined as: ${meaning}.`
+                });
+              }
+            }
+
+            if (category === "all" || category === "oneword") {
+              candidates.push({
+                type: "text",
+                difficulty: "Medium",
+                typeLabel: "One Word",
+                concept: f.concept,
+                prompt: `One Word: Which term is defined as "${meaning}"?`,
+                answer: term,
+                explanation: `**Exact Answer:** **${term}** — ${s}`
+              });
+            }
+          }
+
+          // D. Formula / Equation / Date questions
+          if (f.formulaOrDate && (category === "all" || category === "short")) {
+            candidates.push({
+              type: "text",
+              difficulty: "Hard",
+              typeLabel: "Short Answer",
+              concept: f.concept,
+              prompt: `What is the ${f.formulaOrDate.kind.toLowerCase()} for ${f.concept}?`,
+              answer: f.formulaOrDate.value,
+              explanation: `For **${f.concept}**, the ${f.formulaOrDate.kind.toLowerCase()} is \`${f.formulaOrDate.value}\`.`
+            });
+          }
+
+          // E. Comparison & Multi-Concept (Level 5 & Level 8)
+          if (facts.length >= 2 && idx < 4 && (category === "all" || category === "detailed" || category === "short")) {
+            const other = facts[(idx + 1) % facts.length];
+            if (other.concept !== f.concept && !isNoiseHeading(other.concept)) {
+              candidates.push({
+                type: "explain",
+                difficulty: idx % 2 === 0 ? "Medium" : "Hard",
+                typeLabel: idx % 2 === 0 ? "Comparison" : "Advanced Reasoning",
+                concept: `${f.concept} vs ${other.concept}`,
+                prompt: idx % 2 === 0
+                  ? `Compare **${f.concept}** and **${other.concept}**: how do their roles or definitions differ?`
+                  : `Multi-Concept Reasoning: How do **${f.concept}** and **${other.concept}** connect or work together in your notes?`,
+                answer: `${f.concept}: ${s} | ${other.concept}: ${other.sent}`,
+                keywords: extractTerms(`${f.concept} ${other.concept} ${s}`).map((k) => k.toLowerCase()),
+                explanation: `**${f.concept}:** ${s} **${other.concept}:** ${other.sent}`
+              });
+            }
+          }
+
+          // F. Conceptual / Detailed explanation questions (Level 9-10)
+          if ((category === "all" || category === "detailed") && idx < 5 && !isNoiseHeading(f.concept)) {
+            candidates.push({
+              type: "explain",
+              difficulty: "Hard",
+              typeLabel: "Detailed Answer",
+              concept: f.concept,
+              prompt: `Explain the working principle or key concept of **${f.concept}** in your own words:`,
+              answer: s,
+              keywords: extractTerms(`${f.concept} ${s}`).map((k) => k.toLowerCase()),
+              explanation: `**Model Answer:** ${s}`
+            });
+          }
+        });
+
+        // Requirement 12: Strict validation before displaying any question
+        const seenPrompts = new Set();
+        const validated = [];
+        for (const q of candidates) {
+          const pKey = (q.prompt || "").toLowerCase().trim();
+          const ansClean = (q.answer || "").trim();
+          const isValid =
+            q.prompt &&
+            q.prompt.length >= 18 &&
+            ansClean.length >= 2 &&
+            !isNoiseHeading(ansClean) &&
+            !seenPrompts.has(pKey) &&
+            (q.type !== "mcq" || (Array.isArray(q.options) && q.options.length >= 2));
+
+          if (isValid) {
+            seenPrompts.add(pKey);
+            validated.push(q);
+          }
+        }
+
+        const LEVEL_NAMES = [
+          "Basic Recall (Very Easy)",
+          "Basic Understanding (Easy)",
+          "Concept Understanding",
+          "Concept Application",
+          "Comparison",
+          "Analytical Thinking",
+          "Practical Application",
+          "Advanced Reasoning",
+          "Problem Solving",
+          "Expert Challenge"
+        ];
+
+        const order = { Easy: 1, Medium: 2, Hard: 3 };
+        // Shuffle within each difficulty tier so every quiz attempt gets different questions
+        const fresh = validated.filter((q) => !state.askedPrompts.has(q.prompt.toLowerCase().trim()));
+        const pool = fresh.length >= Math.min(desiredCount, validated.length) ? fresh : (state.askedPrompts.clear(), validated);
+
+        const finalList = shuffle(pool)
+          .sort((a, b) => (order[a.difficulty] || 2) - (order[b.difficulty] || 2))
+          .slice(0, desiredCount);
+
+        finalList.forEach((q) => state.askedPrompts.add(q.prompt.toLowerCase().trim()));
+
+        return finalList.map((q, idx) => {
+          const lvlIdx = Math.min(9, Math.floor((idx / Math.max(1, finalList.length)) * 10));
+          const lvlNum = lvlIdx + 1;
+          const limitedNote =
+            lvlNum >= 9 && facts.length < 6
+              ? " [Challenging within available material]"
+              : "";
+          return {
+            ...q,
+            difficulty: `Level ${lvlNum} — ${LEVEL_NAMES[lvlIdx]}${limitedNote}`
+          };
+        });
+      }
+
+      /* legacy placeholder removed */
+      function _unused() {
+        const cs = notes.concepts;
+        const qs = [];
+        const shuffle = (arr) => [...arr].sort(() => Math.random() - 0.5);
+
+        // 1. EASY: Multiple True / False (both True and False statements)
+        cs.slice(0, 3).forEach((c, idx) => {
+          const isTrue = idx % 2 === 0 || cs.length < 2;
+          const other = cs[(idx + 1) % cs.length];
+          const stmt = isTrue
+            ? stripMd(c.definition)
+            : `${c.heading} is defined as: ${stripMd(other.definition)}`;
+          qs.push({
+            type: "mcq",
+            difficulty: "Easy",
+            typeLabel: "True / False",
+            concept: c.heading,
+            prompt: `True or False: ${stmt}`,
+            options: ["True", "False"],
+            answer: isTrue ? "True" : "False",
+            explanation: isTrue
+              ? `**Why:** True — ${stripMd(c.definition)}`
+              : `**Why:** False — That actually describes **${other.heading}**. **${c.heading}** means: ${stripMd(c.definition)}`
+          });
+        });
+
+        cs.forEach((c, i) => {
+          const others = cs.filter((_, j) => j !== i).map((x) => x.heading);
+          if (others.length >= 2) {
+            const cleanDef = stripMd(c.definition).replace(new RegExp(c.heading.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "ig"), "this concept");
+            qs.push({
+              type: "mcq",
+              typeLabel: "Multiple Choice",
+              concept: c.heading,
+              prompt: `Which concept matches this definition: "${cleanDef}"?`,
+              options: shuffle([c.heading, ...others.slice(0, 3)]),
+              answer: c.heading,
+              explanation: `**${c.heading}**: ${stripMd(c.definition)}`
+            });
+          }
+          if (c.formulaOrDate && cs.length >= 2) {
+            const wrong = cs.filter((o, j) => j !== i && o.formulaOrDate).map((o) => o.formulaOrDate.value);
+            const opts = [...new Set([c.formulaOrDate.value, ...wrong, "Constant zero", "15th century"])].slice(0, 4);
+            qs.push({
+              type: "mcq",
+              typeLabel: c.formulaOrDate.kind,
+              concept: c.heading,
+              prompt: `Which ${c.formulaOrDate.kind.toLowerCase()} belongs to **${c.heading}**?`,
+              options: shuffle(opts),
+              answer: c.formulaOrDate.value,
+              explanation: `For **${c.heading}**, remember \`${c.formulaOrDate.value}\`.`
+            });
+          }
+        });
+
+        if (cs.length >= 1) {
+          const target = cs[Math.min(1, cs.length - 1)];
+          const term = target.heading.replace(/\s*\([^)]*\)/g, "").trim();
+          qs.push({
+            type: "text",
+            difficulty: "Medium",
+            typeLabel: "Short Answer",
+            concept: target.heading,
+            prompt: `Short Answer: Name the key concept illustrated by: "${stripMd(target.example)}"`,
+            answer: term,
+            explanation: `**Why:** That example illustrates **${target.heading}** — ${stripMd(target.definition)}`
+          });
+        }
+
+        // 4. HARD: Explain in Your Own Words
+        if (cs.length >= 1) {
+          const hardConcept = cs[cs.length - 1];
+          const keywords = extractTerms(`${hardConcept.heading} ${stripMd(hardConcept.definition)}`)
+            .map((k) => k.toLowerCase())
+            .filter((k) => k.length > 2);
+          qs.push({
+            type: "explain",
+            difficulty: "Hard",
+            typeLabel: "Explain in Your Own Words",
+            concept: hardConcept.heading,
+            prompt: `In your own words (1–2 sentences), explain **${hardConcept.heading}** and why it matters:`,
+            answer: stripMd(hardConcept.definition),
+            keywords: keywords.length ? keywords : [hardConcept.heading.toLowerCase()],
+            explanation: `**Model Explanation:** ${stripMd(hardConcept.definition)} *Real-world link:* ${stripMd(hardConcept.example)}`
+          });
+        }
+
+        const order = { Easy: 1, Medium: 2, Hard: 3 };
+        // Add extra application & recall questions so quiz has more depth (up to 10)
+        if (cs.length >= 2) {
+          cs.slice(0, 3).forEach((c, idx) => {
+            const others = cs.filter((x) => x.heading !== c.heading).map((x) => x.heading);
+            if (others.length >= 1) {
+              qs.push({
+                type: "mcq",
+                difficulty: idx === 0 ? "Medium" : "Hard",
+                typeLabel: "Real-World Application",
+                concept: c.heading,
+                prompt: `Which concept is best illustrated by: "${stripMd(c.example)}"?`,
+                options: shuffle([c.heading, ...others.slice(0, 3)]),
+                answer: c.heading,
+                explanation: `**Why:** This example shows **${c.heading}** in action.`
+              });
+            }
+          });
+        }
+
+        const sorted = qs.sort((a, b) => (order[a.difficulty] || 2) - (order[b.difficulty] || 2)).slice(0, 15);
+        return sorted.map((q, idx) => ({
+          ...q,
+          difficulty: `Level ${idx + 1}/${sorted.length} (${q.difficulty || "Medium"})`
+        }));
+      }
+
+      function flyPaperPlane(onMidpoint) {
+        const overlay = $("planeOverlay");
+        if (!overlay) { onMidpoint(); return; }
+        // Clone inner SVGs to cleanly restart CSS animations every flight
+        const html = overlay.innerHTML;
+        overlay.innerHTML = "";
+        overlay.innerHTML = html;
+        overlay.classList.remove("hidden");
+        setTimeout(onMidpoint, 340);
+        setTimeout(() => overlay.classList.add("hidden"), 1180);
+      }
+
+      function setView(v, withPlane = false) {
+        const viewMap = {
+          home: $("viewHome"),
+          setup: $("viewSetup"),
+          phase1: $("viewPhase1"),
+          phase2: $("viewPhase2")
+        };
+        const currentEl = viewMap[state.view];
+        const applySwitch = () => {
+          state.view = v;
+          document.body.classList.toggle("home-mode", v === "home");
+          Object.entries(viewMap).forEach(([key, node]) => {
+            if (!node) return;
+            node.classList.remove("view-leaving", "view-animate");
+            const active = key === v;
+            node.classList.toggle("hidden", !active);
+            if (active) {
+              void node.offsetWidth;
+              node.classList.add("view-animate");
+            }
+          });
+          $("stepHome").classList.toggle("active", v === "home");
+          $("stepSetup").classList.toggle("active", v === "setup");
+          $("stepPhase1").classList.toggle("active", v === "phase1");
+          $("stepPhase2").classList.toggle("active", v === "phase2");
+          $("stepPhase1").disabled = !state.notes;
+          $("stepPhase2").disabled = !state.notes;
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        };
+
+        if (withPlane && currentEl && state.view !== v) {
+          currentEl.classList.add("view-leaving");
+          flyPaperPlane(applySwitch);
+        } else {
+          applySwitch();
+        }
+      }
+
+      function updateReadiness() {
+        const total = state.notes?.concepts.length || 0;
+        const clear = Object.values(state.conceptStatus).filter((x) => x === "clear").length;
+        const pct = total ? Math.round((clear / total) * 100) : 0;
+        $("readinessText").textContent = `${clear} / ${total} marked "Got It"`;
+        $("readinessPct").textContent = `${pct}%`;
+        $("readinessFill").style.width = `${pct}%`;
+        document.querySelectorAll(".flow-node[data-idx]").forEach((node) => {
+          const st = state.conceptStatus[node.dataset.idx];
+          node.classList.toggle("node-clear", st === "clear");
+          node.classList.toggle("node-unsure", st === "unsure");
+          const badge = node.querySelector(".flow-status");
+          if (badge) badge.textContent = st === "clear" ? "✓ Got It" : st === "unsure" ? "? Review" : "Click to jump";
+        });
+      }
+
+      function renderFlowchart(notes) {
+        const track = $("flowchartTrack");
+        if (!track) return;
+        track.innerHTML = "";
+
+        const startNode = document.createElement("div");
+        startNode.className = "flow-node start-node";
+        startNode.innerHTML = `<div class="flow-node-title">${esc(notes.title)}</div><div class="flow-node-sub">Start Revision (${esc(notes.level)})</div>`;
+        track.appendChild(startNode);
+
+        notes.concepts.forEach((c, i) => {
+          const arrow = document.createElement("span");
+          arrow.className = "flow-arrow";
+          arrow.textContent = "→";
+          track.appendChild(arrow);
+
+          const node = document.createElement("button");
+          node.type = "button";
+          node.className = `flow-node pastel-${i % 5}`;
+          node.dataset.idx = i;
+          const formulaTag = c.formulaOrDate ? ` • ${esc(c.formulaOrDate.value)}` : "";
+          node.innerHTML = `
+            <div class="flow-node-title">${i + 1}. ${esc(c.heading)}</div>
+            <div class="flow-node-sub"><span class="flow-status">Click to jump</span>${formulaTag}</div>
+          `;
+          node.addEventListener("click", () => jumpConcept(i));
+          track.appendChild(node);
+        });
+
+        const endArrow = document.createElement("span");
+        endArrow.className = "flow-arrow";
+        endArrow.textContent = "→";
+        track.appendChild(endArrow);
+
+        const endNode = document.createElement("button");
+        endNode.type = "button";
+        endNode.className = "flow-node end-node";
+        endNode.innerHTML = `<div class="flow-node-title">Phase 2: Quiz</div><div class="flow-node-sub">Test Mastery Now →</div>`;
+        endNode.addEventListener("click", openQuizSetup);
+        track.appendChild(endNode);
+      }
+
+      function jumpConcept(idxOrName) {
+        const cards = [...$("conceptsList").querySelectorAll(".concept-card")];
+        const card = typeof idxOrName === "number"
+          ? cards[idxOrName]
+          : cards.find((c) => c.dataset.heading.toLowerCase() === String(idxOrName).toLowerCase());
+        if (!card) return;
+        card.classList.remove("hidden");
+        card.scrollIntoView({ behavior: "smooth", block: "center" });
+        card.classList.remove("flash");
+        void card.offsetWidth;
+        card.classList.add("flash");
+        setTimeout(() => card.classList.remove("flash"), 1300);
+      }
+
+      function addClarify(q) {
+        if (!q || !state.notes) return;
+        const low = q.toLowerCase();
+        const match = state.notes.concepts.find((c) => `${c.heading} ${c.definition}`.toLowerCase().includes(low.split(/\s+/)[0])) || state.notes.concepts[0];
+        const div = document.createElement("div");
+        div.className = "clarify-item";
+        div.innerHTML = `<strong style="color:var(--primary);">You:</strong> ${esc(q)}<br><strong>Buddy:</strong> ${fmtMd(match.definition)} <em>Example:</em> ${fmtMd(match.example)}`;
+        $("clarifyLog").appendChild(div);
+        $("clarifyInput").value = "";
+      }
+
+      function renderPhase1(notes) {
+        state.conceptStatus = {};
+        $("p1Title").textContent = notes.title;
+        $("p1Summary").textContent = notes.summary;
+        $("p1LevelBadge").textContent = notes.level.toUpperCase();
+        $("p1GoalBadge").textContent = notes.goal;
+        $("clarifyLog").innerHTML = "";
+        $("filterConcepts").value = "";
+        $("toggleBlur").checked = false;
+        $("viewPhase1").classList.remove("recall-blur");
+
+        const list = $("conceptsList");
+        list.innerHTML = "";
+        notes.concepts.forEach((c, i) => {
+          const card = document.createElement("article");
+          card.className = `concept-card pastel-${i % 5}`;
+          card.dataset.heading = c.heading;
+          card.style.animationDelay = `${i * 60}ms`;
+          const coreSnippet = esc(stripMd(c.definition).slice(0, 56)) + (stripMd(c.definition).length > 56 ? "..." : "");
+          const midStep = c.formulaOrDate ? esc(c.formulaOrDate.value) : coreSnippet;
+          const outcomeSnippet = esc(stripMd(c.example).slice(0, 56)) + (stripMd(c.example).length > 56 ? "..." : "");
+
+          card.innerHTML = `
+            <div class="concept-top">
+              <h3><span class="concept-num-pill">Step ${i + 1}</span>${esc(c.heading)}</h3>
+              <div class="eval-btns">
+                <button type="button" class="eval-chip" data-v="clear">Got It</button>
+                <button type="button" class="eval-chip" data-v="unsure">Needs Clarity</button>
+              </div>
+            </div>
+            <div class="def-box"><strong>Definition:</strong> ${fmtMd(c.definition, true)}</div>
+            ${c.bullets.length ? `<ul>${c.bullets.map((b) => `<li>${fmtMd(b, true)}</li>`).join("")}</ul>` : ""}
+            ${c.codeSnippet ? `
+              <div class="code-block-wrap">
+                <div class="code-block-head">
+                  <span>${esc(c.codeSnippet.lang.toUpperCase())}</span>
+                  <button type="button" class="copy-code-btn">Copy Code</button>
+                </div>
+                <pre class="code-block"><code>${esc(c.codeSnippet.code)}</code></pre>
+              </div>` : ""}
+            <div class="concept-diagram" aria-label="Concept visual diagram">
+              <div class="diag-box"><span class="diag-tag">1. Concept</span>${esc(c.heading)}</div>
+              <span class="diag-arrow">&rarr;</span>
+              <div class="diag-box"><span class="diag-tag">2. Key Mechanism</span>${midStep}</div>
+              <span class="diag-arrow">&rarr;</span>
+              <div class="diag-box"><span class="diag-tag">3. Real-World Link</span>${outcomeSnippet}</div>
+            </div>
+            <div class="meta-boxes">
+              ${c.formulaOrDate ? `<div class="formula-box"><strong>${esc(c.formulaOrDate.kind)}:</strong> <code>${esc(c.formulaOrDate.value)}</code></div>` : ""}
+              <div class="example-box"><strong>Real-World Example:</strong> ${fmtMd(c.example, true)}</div>
+            </div>
+          `;
+          card.querySelectorAll(".recall-term").forEach((el) => el.addEventListener("click", () => el.classList.toggle("revealed")));
+          const copyBtn = card.querySelector(".copy-code-btn");
+          if (copyBtn && c.codeSnippet) {
+            copyBtn.addEventListener("click", async () => {
+              try { await navigator.clipboard.writeText(c.codeSnippet.code); toast("Code copied!"); } catch { toast("Copy failed."); }
+            });
+          }
+          card.querySelectorAll(".eval-chip").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const v = btn.dataset.v;
+              state.conceptStatus[i] = v;
+              card.classList.toggle("is-clear", v === "clear");
+              card.classList.toggle("is-unsure", v === "unsure");
+              card.querySelectorAll(".eval-chip").forEach((b) => b.classList.remove("active-clear", "active-unsure"));
+              btn.classList.add(v === "clear" ? "active-clear" : "active-unsure");
+              updateReadiness();
+              if (v === "unsure") addClarify(`Explain ${c.heading} simply`);
+            });
+          });
+          list.appendChild(card);
+        });
+
+        $("top5List").innerHTML = "";
+        notes.top5.forEach((item, idx) => {
+          const li = document.createElement("li");
+          li.innerHTML = fmtMd(item);
+          li.addEventListener("click", () => jumpConcept(Math.min(idx, notes.concepts.length - 1)));
+          $("top5List").appendChild(li);
+        });
+
+        $("clarifySuggestions").innerHTML = "";
+        notes.concepts.slice(0, 3).forEach((c) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "chip";
+          b.textContent = `Explain "${c.heading}"`;
+          b.addEventListener("click", () => addClarify(`Explain ${c.heading}`));
+          $("clarifySuggestions").appendChild(b);
+        });
+
+        $("btnSimplify").classList.toggle("hidden", notes.level === "beginner");
+        renderFlowchart(notes);
+        updateReadiness();
+      }
+
+      async function generatePhase1(overrideLevel) {
+        const raw = $("notesInput").value.trim();
+        if (!raw) { toast("Please paste your topic or notes first!"); $("notesInput").focus(); return; }
+        const level = overrideLevel || document.querySelector('input[name="level"]:checked').value;
+        const goal = $("goalInput").value.trim() || "just want to understand it";
+        if (overrideLevel) document.querySelector(`input[name="level"][value="${overrideLevel}"]`).checked = true;
+
+        $("btnGeneratePhase1").disabled = true;
+        $("loaderBox").classList.remove("hidden");
+        const steps = [
+          ["Scanning concepts & key terms...", 35],
+          ["Extracting formulas, dates & real-world examples...", 72],
+          ["Compiling Top 5 takeaways...", 96]
+        ];
+        for (const [label, pct] of steps) {
+          $("loaderStage").textContent = label;
+          $("loaderFill").style.width = `${pct}%`;
+          await new Promise((r) => setTimeout(r, 150));
+        }
+
+        const notes = buildNotes(raw, level, goal);
+        state.notes = notes;
+        state.history = [{ notes, raw, date: new Date().toLocaleDateString() }, ...state.history.filter((h) => h.notes.title !== notes.title)].slice(0, 10);
+        try { localStorage.setItem(getHistoryKey(), JSON.stringify(state.history)); } catch {}
+        $("historyCount").textContent = state.history.length;
+
+        $("loaderBox").classList.add("hidden");
+        $("btnGeneratePhase1").disabled = false;
+        renderPhase1(notes);
+        setView("phase1", true);
+      }
+
+      function renderDots() {
+        $("quizDots").innerHTML = state.quizStatuses.map((st, idx) =>
+          `<span class="quiz-dot ${st !== "pending" ? st : idx === state.qIdx ? "current" : ""}"></span>`
+        ).join("");
+      }
+
+      function openQuizSetup() {
+        if (!state.notes) return;
+        $("p2TopicBadge").textContent = state.notes.title;
+        $("quizSetupCard").classList.remove("hidden");
+        $("quizStatsBar").classList.add("hidden");
+        $("quizCard").classList.add("hidden");
+        $("quizResults").classList.add("hidden");
+        setView("phase2", true);
+      }
+
+      function startQuiz() {
+        if (!state.notes) return;
+        const count = Number($("quizCountRange").value) || 20;
+        state.quizCount = count;
+        state.quiz = buildQuiz(state.notes, state.quizCategory || "all", count);
+        state.quizStatuses = state.quiz.map(() => "pending");
+        state.quizAnswers = state.quiz.map(() => null);
+        state.qIdx = 0; state.score = 0; state.answered = 0; state.streak = 0; state.missed = new Set();
+        $("p2TopicBadge").textContent = state.notes.title;
+        $("quizSetupCard").classList.add("hidden");
+        $("quizStatsBar").classList.remove("hidden");
+        $("quizCard").classList.remove("hidden");
+        $("quizResults").classList.add("hidden");
+        if (state.view !== "phase2") setView("phase2", true);
+        showQuestion();
+      }
+
+      function showQuestion() {
+        const q = state.quiz[state.qIdx];
+        const total = state.quiz.length;
+        $("quizProgressLabel").textContent = `Question ${state.qIdx + 1} of ${total}`;
+        $("quizScoreLabel").textContent = `Score: ${state.score} / ${state.answered}`;
+        $("quizProgressFill").style.width = `${Math.round((state.qIdx / total) * 100)}%`;
+        $("streakCount").textContent = state.streak;
+        renderDots();
+
+        $("qType").textContent = `${q.typeLabel} • ${q.difficulty || "Medium"}`;
+        $("qConcept").textContent = `Concept: ${q.concept}`;
+        $("qPrompt").innerHTML = fmtMd(q.prompt);
+        $("qFeedback").classList.add("hidden");
+        $("qFeedback").classList.remove("ok", "bad");
+        $("qOptions").innerHTML = "";
+        $("qTextInput").value = "";
+        $("qTextInput").disabled = false;
+        $("btnCheckText").disabled = false;
+
+        if (q.type === "text" || q.type === "explain") {
+          $("qOptions").classList.add("hidden");
+          $("qTextWrap").classList.remove("hidden");
+          $("qTextInput").placeholder = q.type === "explain"
+            ? "Explain in your own words (1–2 sentences)..."
+            : "Type the key term...";
+          $("qTextInput").focus();
+        } else {
+          $("qTextWrap").classList.add("hidden");
+          $("qOptions").classList.remove("hidden");
+          const keys = ["A", "B", "C", "D"];
+          q.options.forEach((opt, i) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "option-btn";
+            b.innerHTML = `<span class="option-key">${keys[i]}</span><span>${esc(opt)}</span>`;
+            b.addEventListener("click", () => answerMcq(opt, b));
+            $("qOptions").appendChild(b);
+          });
+        }
+        const savedAns = state.quizAnswers[state.qIdx];
+        $("btnPrevQ").disabled = state.qIdx === 0;
+        $("btnNextQ").textContent = state.qIdx === total - 1 ? "See Results →" : "Next Question →";
+
+        if (savedAns) {
+          if (q.type === "text" || q.type === "explain") {
+            $("qTextInput").value = savedAns.choice || "";
+            $("qTextInput").disabled = true;
+            $("btnCheckText").disabled = true;
+          } else {
+            [...$("qOptions").querySelectorAll(".option-btn")].forEach((b) => {
+              b.disabled = true;
+              const txt = b.querySelector("span:last-child").textContent;
+              if (txt === q.answer) b.classList.add("correct");
+              else if (txt === savedAns.choice && !savedAns.ok) b.classList.add("wrong");
+            });
+          }
+          $("qFeedback").classList.remove("hidden");
+          $("qFeedback").classList.add(savedAns.ok ? "ok" : "bad");
+          $("qFeedbackTitle").textContent = savedAns.ok
+            ? `✓ Correct! (Exact Answer: ${q.answer})`
+            : `Not quite—and that's okay! (Exact Answer: ${q.answer})`;
+          $("qFeedbackBody").innerHTML = fmtMd(q.explanation);
+        }
+      }
+
+      function answerMcq(choice, btn) {
+        const btns = [...$("qOptions").querySelectorAll(".option-btn")];
+        if (btns.some((b) => b.disabled)) return;
+        btns.forEach((b) => (b.disabled = true));
+        const q = state.quiz[state.qIdx];
+        const ok = choice === q.answer;
+        if (ok) btn.classList.add("correct");
+        else {
+          btn.classList.add("wrong");
+          const right = btns.find((b) => b.querySelector("span:last-child").textContent === q.answer);
+          if (right) right.classList.add("correct");
+        }
+        finishAnswer(ok, q, choice);
+      }
+
+      function answerText() {
+        if ($("btnCheckText").disabled) return;
+        const val = $("qTextInput").value.trim().toLowerCase();
+        if (!val) { toast("Type an answer first."); return; }
+        $("qTextInput").disabled = true;
+        $("btnCheckText").disabled = true;
+        const q = state.quiz[state.qIdx];
+        if (q.type === "explain") {
+          const hits = (q.keywords || []).filter((k) => val.includes(k)).length;
+          const ok = val.split(/\s+/).length >= 4 && (hits >= 1 || val.length >= 25);
+          finishAnswer(ok, q, choice);
+          return;
+        }
+        const ans = q.answer.toLowerCase();
+        finishAnswer(val === ans || (ans.includes(val) && val.length >= 3) || val.includes(ans), q);
+      }
+
+      function finishAnswer(ok, q, choice = "") {
+        state.answered++;
+        state.quizStatuses[state.qIdx] = ok ? "correct" : "wrong";
+        state.quizAnswers[state.qIdx] = { choice, ok };
+        if (ok) {
+          state.score++; state.streak++;
+          $("streakPill").classList.remove("hot"); void $("streakPill").offsetWidth; $("streakPill").classList.add("hot");
+        } else {
+          state.streak = 0; state.missed.add(q.concept);
+        }
+        $("quizScoreLabel").textContent = `Score: ${state.score} / ${state.answered}`;
+        $("streakCount").textContent = state.streak;
+        renderDots();
+        $("qFeedback").classList.remove("hidden");
+        $("qFeedback").classList.add(ok ? "ok" : "bad");
+        $("qFeedbackTitle").textContent = ok
+          ? `✓ Correct! (Exact Answer: ${q.answer})`
+          : `Not quite—and that's okay! (Exact Answer: ${q.answer})`;
+        $("qFeedbackBody").innerHTML = fmtMd(q.explanation);
+      }
+
+      function launchCrackers() {
+        const canvas = $("crackersCanvas");
+        if (!canvas) return;
+        const ctx = canvas.getContext("2d");
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        canvas.classList.remove("hidden");
+
+        const colors = ["#6c5ce7", "#00b894", "#fdcb6e", "#ff7675", "#0984e3", "#e84393", "#ff9f43"];
+        const particles = [];
+
+        function spawnBurst(originX, originY, count) {
+          for (let i = 0; i < count; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 3 + Math.random() * 9;
+            particles.push({
+              x: originX,
+              y: originY,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 2.5,
+              size: 4 + Math.random() * 5,
+              color: colors[Math.floor(Math.random() * colors.length)],
+              alpha: 1,
+              rot: Math.random() * Math.PI,
+              vRot: (Math.random() - 0.5) * 0.25,
+              shape: Math.random() > 0.4 ? "rect" : "circle"
+            });
+          }
+        }
+
+        // Multiple surprise cracker pops across the screen
+        spawnBurst(canvas.width * 0.25, canvas.height * 0.45, 70);
+        spawnBurst(canvas.width * 0.75, canvas.height * 0.45, 70);
+        setTimeout(() => spawnBurst(canvas.width * 0.5, canvas.height * 0.3, 95), 240);
+        setTimeout(() => spawnBurst(canvas.width * 0.35, canvas.height * 0.25, 65), 520);
+        setTimeout(() => spawnBurst(canvas.width * 0.65, canvas.height * 0.25, 65), 760);
+
+        let frames = 0;
+        function animate() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          for (let i = particles.length - 1; i >= 0; i--) {
+            const p = particles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.16; // gravity
+            p.vx *= 0.985;
+            p.rot += p.vRot;
+            p.alpha -= 0.01;
+            if (p.alpha <= 0) { particles.splice(i, 1); continue; }
+
+            ctx.save();
+            ctx.globalAlpha = p.alpha;
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            ctx.fillStyle = p.color;
+            if (p.shape === "rect") ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+            else { ctx.beginPath(); ctx.arc(0, 0, p.size * 0.45, 0, Math.PI * 2); ctx.fill(); }
+            ctx.restore();
+          }
+
+          frames++;
+          if (particles.length > 0 && frames < 260) {
+            requestAnimationFrame(animate);
+          } else {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            canvas.classList.add("hidden");
+          }
+        }
+        requestAnimationFrame(animate);
+      }
+
+      function showResults() {
+        const total = state.quiz.length || 1;
+        const pct = Math.round((state.score / total) * 100);
+        const circ = 2 * Math.PI * 52;
+        const learner = state.user?.name ? `, ${state.user.name}` : "";
+        $("quizProgressFill").style.width = "100%";
+        $("quizCard").classList.add("hidden");
+        $("quizResults").classList.remove("hidden");
+        $("finalPct").textContent = `${pct}%`;
+        $("gaugeArc").style.stroke = pct >= 80 ? "var(--accent)" : pct >= 50 ? "#2563eb" : "var(--warn)";
+        $("gaugeArc").style.strokeDashoffset = circ;
+        requestAnimationFrame(() => ($("gaugeArc").style.strokeDashoffset = circ * (1 - pct / 100)));
+
+        const banner = $("motivationBanner");
+        banner.className = "motivation-banner";
+        $("btnPopAgain").classList.toggle("hidden", pct < 100);
+
+        if (pct >= 100) {
+          $("finalVerdict").textContent = `Congratulations${learner}! 100% Perfect Score!`;
+          banner.classList.add("tier-perfect");
+          banner.textContent = "Surprise Crackers Pop! Every single answer is spot-on. You've mastered this topic—keep shining!";
+          launchCrackers();
+        } else if (pct >= 80) {
+          $("finalVerdict").textContent = `Awesome Work${learner}! So Close to 100%!`;
+          banner.classList.add("tier-great");
+          banner.textContent = "You're performing at a high level! Review that one tricky concept below and hit 100% next round.";
+        } else if (pct >= 50) {
+          $("finalVerdict").textContent = `Good Effort${learner} — Keep It Up!`;
+          banner.classList.add("tier-average");
+          banner.textContent = "Average marks show real progress—keep it up! A quick look at the Phase 1 flowchart will push you straight into the top tier.";
+        } else {
+          $("finalVerdict").textContent = `Don't Give Up${learner} — You've Got This!`;
+          banner.classList.add("tier-low");
+          banner.textContent = "Low scores are just a roadmap for what to study next. Spend 5 minutes preparing with the Phase 1 notes & examples, and come back stronger next time!";
+        }
+        banner.classList.remove("hidden");
+        $("finalDesc").textContent = `You scored ${state.score} out of ${total} (${pct}%) on ${state.notes.title}.`;
+
+        if (state.missed.size) {
+          $("weakBox").classList.remove("hidden");
+          $("weakChips").innerHTML = "";
+          state.missed.forEach((h) => {
+            const c = document.createElement("button");
+            c.type = "button"; c.className = "chip"; c.textContent = `Review: ${h}`;
+            c.addEventListener("click", () => { setView("phase1"); setTimeout(() => jumpConcept(h), 120); });
+            $("weakChips").appendChild(c);
+          });
+        } else $("weakBox").classList.add("hidden");
+      }
+
+      // Wire events
+      $("notesInput").addEventListener("input", updateLiveStats);
+      $("btnClear").addEventListener("click", () => { $("notesInput").value = ""; updateLiveStats(); });
+      document.querySelectorAll(".sample-chip").forEach((c) => c.addEventListener("click", () => {
+        const s = SAMPLES[c.dataset.sample];
+        $("notesInput").value = s.text;
+        $("goalInput").value = s.goal;
+        updateLiveStats();
+        toast("Sample topic loaded!");
+      }));
+      document.querySelectorAll(".goal-chip").forEach((c) => c.addEventListener("click", () => ($("goalInput").value = c.dataset.goal)));
+
+      $("btnCrackSyllabus").addEventListener("click", () => setView("setup", true));
+      $("btnGeneratePhase1").addEventListener("click", () => generatePhase1());
+      $("stepHome").addEventListener("click", () => setView("home"));
+      $("stepSetup").addEventListener("click", () => setView("setup"));
+      $("stepPhase1").addEventListener("click", () => state.notes && setView("phase1"));
+      $("stepPhase2").addEventListener("click", () => state.notes && openQuizSetup());
+      $("btnEditInput").addEventListener("click", () => setView("setup"));
+      $("btnFlowLayout").addEventListener("click", () => {
+        const track = $("flowchartTrack");
+        const isVert = track.classList.toggle("vertical");
+        $("btnFlowLayout").textContent = isVert ? "Horizontal Flow" : "Vertical Map";
+      });
+      $("btnFlowToggle").addEventListener("click", () => {
+        const track = $("flowchartTrack");
+        const hidden = track.classList.toggle("hidden");
+        $("btnFlowToggle").textContent = hidden ? "Show Map" : "Hide Map";
+      });
+
+      $("toggleBlur").addEventListener("change", () => $("viewPhase1").classList.toggle("recall-blur", $("toggleBlur").checked));
+      $("filterConcepts").addEventListener("input", () => {
+        const q = $("filterConcepts").value.trim().toLowerCase();
+        $("conceptsList").querySelectorAll(".concept-card").forEach((c) => c.classList.toggle("hidden", q && !c.textContent.toLowerCase().includes(q)));
+      });
+      $("btnCopyMd").addEventListener("click", async () => {
+        if (!state.notes) return;
+        const md = [`# ${state.notes.title}`, "", ...state.notes.concepts.map((c, i) => `## ${i + 1}. ${c.heading}\n- **Definition:** ${c.definition}\n- **Example:** ${c.example}`), "", "## Top 5", ...state.notes.top5.map((t, i) => `${i + 1}. ${t}`)].join("\n");
+        try { await navigator.clipboard.writeText(md); toast("Notes copied as Markdown!"); } catch { toast("Clipboard unavailable."); }
+      });
+
+      $("btnClarify").addEventListener("click", () => addClarify($("clarifyInput").value.trim()));
+      $("clarifyInput").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("btnClarify").click(); } });
+      $("btnSimplify").addEventListener("click", () => generatePhase1("beginner"));
+      $("btnStartPhase2").addEventListener("click", openQuizSetup);
+      $("btnBackPhase1").addEventListener("click", () => setView("phase1"));
+      $("btnNewQuiz").addEventListener("click", openQuizSetup);
+      $("btnLaunchQuiz").addEventListener("click", startQuiz);
+      $("quizCountRange").addEventListener("input", () => {
+        $("quizCountVal").textContent = $("quizCountRange").value;
+      });
+      document.querySelectorAll(".cat-chip").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          state.quizCategory = chip.dataset.cat;
+          document.querySelectorAll(".cat-chip").forEach((c) => c.classList.remove("active"));
+          chip.classList.add("active");
+        });
+      });
+      $("btnCheckText").addEventListener("click", answerText);
+      $("qTextInput").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); answerText(); } });
+      $("btnPrevQ").addEventListener("click", () => { if (state.qIdx > 0) { state.qIdx--; showQuestion(); } });
+      $("btnNextQ").addEventListener("click", () => (state.qIdx < state.quiz.length - 1 ? (state.qIdx++, showQuestion()) : showResults()));
+      $("btnResultsNotes").addEventListener("click", () => setView("phase1"));
+      $("btnResultsRetry").addEventListener("click", startQuiz);
+      $("btnPopAgain").addEventListener("click", launchCrackers);
+      $("btnResultsNew").addEventListener("click", () => setView("setup"));
+
+      document.addEventListener("keydown", (e) => {
+        if (state.view !== "phase2" || $("quizCard").classList.contains("hidden")) return;
+        if (document.activeElement && ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
+        const fbOpen = !$("qFeedback").classList.contains("hidden");
+        if (e.key === "Enter" && fbOpen) { e.preventDefault(); $("btnNextQ").click(); return; }
+        if (!fbOpen) {
+          const map = { "1": 0, "2": 1, "3": 2, "4": 3, a: 0, b: 1, c: 2, d: 3 };
+          const idx = map[e.key.toLowerCase()];
+          if (idx !== undefined) { const btns = $("qOptions").querySelectorAll(".option-btn"); if (btns[idx]) btns[idx].click(); }
+        }
+      });
+
+      $("btnTimer").addEventListener("click", () => {
+        if (state.timerRunning) {
+          clearInterval(state.timerId); state.timerRunning = false; $("btnTimer").classList.remove("running"); return;
+        }
+        state.timerRunning = true; $("btnTimer").classList.add("running"); toast("25m study sprint started!");
+        state.timerId = setInterval(() => {
+          if (state.timerSec > 0) {
+            state.timerSec--;
+            $("timerText").textContent = `${String(Math.floor(state.timerSec / 60)).padStart(2, "0")}:${String(state.timerSec % 60).padStart(2, "0")}`;
+          } else {
+            clearInterval(state.timerId); state.timerRunning = false; state.timerSec = 25 * 60;
+            $("btnTimer").classList.remove("running"); $("timerText").textContent = "25:00";
+          }
+        }, 1000);
+      });
+
+      $("btnTheme").addEventListener("click", () => {
+        const dark = document.documentElement.getAttribute("data-theme") === "dark";
+        if (dark) document.documentElement.removeAttribute("data-theme");
+        else document.documentElement.setAttribute("data-theme", "dark");
+      });
+
+      $("btnHistory").addEventListener("click", () => {
+        $("historyList").innerHTML = state.history.length
+          ? state.history.map((h, i) => `<div class="history-item" data-hi="${i}"><strong>${esc(h.notes.title)}</strong><div class="small muted">${esc(h.notes.level)} &bull; ${esc(h.date)}</div></div>`).join("")
+          : `<p class="small muted" style="margin-top:0.75rem;">No saved sessions yet.</p>`;
+        $("historyList").querySelectorAll(".history-item").forEach((item) => item.addEventListener("click", () => {
+          const entry = state.history[item.dataset.hi];
+          state.notes = entry.notes; $("notesInput").value = entry.raw; updateLiveStats();
+          renderPhase1(entry.notes); setView("phase1"); $("drawerHistory").classList.add("hidden");
+        }));
+        $("drawerHistory").classList.remove("hidden");
+      });
+      $("btnCloseHistory").addEventListener("click", () => $("drawerHistory").classList.add("hidden"));
+      $("drawerBg").addEventListener("click", () => $("drawerHistory").classList.add("hidden"));
+
+      // Auth & Per-User History Helpers
+      const AUTH_USERS_KEY = "notequiz_users_v1";
+      const AUTH_SESSION_KEY = "notequiz_current_user_v1";
+
+      function getHistoryKey() {
+        return state.user ? `notequiz_history_${state.user.email}` : "notequiz_history_v2";
+      }
+
+      function loadUserHistory() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(getHistoryKey()) || "[]");
+          state.history = Array.isArray(saved) ? saved : [];
+        } catch {
+          state.history = [];
+        }
+        $("historyCount").textContent = state.history.length;
+      }
+
+      async function hashPassword(pw) {
+        if (window.crypto && crypto.subtle) {
+          const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pw));
+          return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+        }
+        return btoa(pw);
+      }
+
+      function syncAuthUI() {
+        const loggedIn = Boolean(state.user);
+        $("btnAuth").classList.toggle("hidden", loggedIn);
+        $("userChip").classList.toggle("hidden", !loggedIn);
+        $("welcomeGreeting").classList.toggle("hidden", !loggedIn);
+        if (loggedIn) {
+          const initials = (state.user.name || state.user.email).trim().charAt(0).toUpperCase();
+          $("userAvatar").textContent = initials;
+          $("userNameLabel").textContent = state.user.name;
+          $("welcomeGreeting").textContent = `Welcome back, ${state.user.name}! Ready for today's study session?`;
+        }
+        loadUserHistory();
+      }
+
+      function setAuthMode(mode) {
+        state.authMode = mode;
+        const isSignUp = mode === "signup";
+        $("tabSignIn").classList.toggle("active", !isSignUp);
+        $("tabSignUp").classList.toggle("active", isSignUp);
+        $("authNameWrap").classList.toggle("hidden", !isSignUp);
+        $("authName").required = isSignUp;
+        $("authTitle").textContent = isSignUp ? "Create NoteQuiz Account" : "Sign In to NoteQuiz";
+        $("btnAuthSubmit").textContent = isSignUp ? "Create Account" : "Sign In";
+        $("authError").classList.add("hidden");
+      }
+
+      function openAuthModal(mode = "signin") {
+        setAuthMode(mode);
+        $("authForm").reset();
+        $("authPassword").type = "password";
+        $("btnTogglePw").textContent = "Show";
+        $("authModal").classList.remove("hidden");
+        setTimeout(() => (mode === "signup" ? $("authName") : $("authEmail")).focus(), 40);
+      }
+
+      $("btnAuth").addEventListener("click", () => openAuthModal("signin"));
+      $("btnCloseAuth").addEventListener("click", () => $("authModal").classList.add("hidden"));
+      $("authBg").addEventListener("click", () => $("authModal").classList.add("hidden"));
+      $("btnGuestContinue").addEventListener("click", () => {
+        $("authModal").classList.add("hidden");
+        toast("Continuing as Guest.");
+      });
+      $("tabSignIn").addEventListener("click", () => setAuthMode("signin"));
+      $("tabSignUp").addEventListener("click", () => setAuthMode("signup"));
+      $("btnTogglePw").addEventListener("click", () => {
+        const pw = $("authPassword");
+        const show = pw.type === "password";
+        pw.type = show ? "text" : "password";
+        $("btnTogglePw").textContent = show ? "Hide" : "Show";
+      });
+
+      $("authForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const errBox = $("authError");
+        errBox.classList.add("hidden");
+        const email = $("authEmail").value.trim().toLowerCase();
+        const password = $("authPassword").value;
+        const name = $("authName").value.trim();
+
+        let users = {};
+        try { users = JSON.parse(localStorage.getItem(AUTH_USERS_KEY) || "{}"); } catch {}
+        const pwHash = await hashPassword(password);
+
+        if (state.authMode === "signup") {
+          if (!name) { errBox.textContent = "Please enter your full name."; errBox.classList.remove("hidden"); return; }
+          if (users[email]) { errBox.textContent = "An account with this email already exists. Try Sign In."; errBox.classList.remove("hidden"); return; }
+          users[email] = { name, email, pwHash };
+          try { localStorage.setItem(AUTH_USERS_KEY, JSON.stringify(users)); } catch {}
+          state.user = { name, email };
+          toast(`Account created! Welcome, ${name}.`);
+        } else {
+          const record = users[email];
+          if (!record || record.pwHash !== pwHash) {
+            errBox.textContent = "Invalid email or password.";
+            errBox.classList.remove("hidden");
+            return;
+          }
+          state.user = { name: record.name, email: record.email };
+          toast(`Signed in as ${record.name}.`);
+        }
+
+        try { localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(state.user)); } catch {}
+        $("authModal").classList.add("hidden");
+        syncAuthUI();
+      });
+
+      $("btnLogout").addEventListener("click", () => {
+        state.user = null;
+        try { localStorage.removeItem(AUTH_SESSION_KEY); } catch {}
+        syncAuthUI();
+        toast("Signed out.");
+      });
+
+      // PDF & Image Upload Extraction (PDF.js + Tesseract.js loaded on demand)
+      function loadExternalScript(src) {
+        return new Promise((resolve, reject) => {
+          if (document.querySelector(`script[src="${src}"]`)) { resolve(); return; }
+          const s = document.createElement("script");
+          s.src = src;
+          s.onload = resolve;
+          s.onerror = () => reject(new Error("Failed to load library (check internet connection)."));
+          document.head.appendChild(s);
+        });
+      }
+
+      function setUploadStatus(msg, thumbUrl = "") {
+        $("uploadStatus").classList.remove("hidden");
+        $("uploadStatusText").textContent = msg;
+        if (thumbUrl) {
+          $("imgPreviewThumb").src = thumbUrl;
+          $("imgPreviewThumb").classList.remove("hidden");
+        } else {
+          $("imgPreviewThumb").classList.add("hidden");
+        }
+      }
+
+      function syncNotesFromUploads() {
+        if (!state.uploadedFiles.length) return;
+        $("notesInput").value = state.uploadedFiles.map((f) => f.text).filter(Boolean).join("\n\n");
+        updateLiveStats();
+      }
+
+      function renderUploadedFiles() {
+        const list = $("uploadedFilesList");
+        if (!state.uploadedFiles.length) {
+          list.classList.add("hidden");
+          list.innerHTML = "";
+          return;
+        }
+        list.classList.remove("hidden");
+        list.innerHTML = "";
+        state.uploadedFiles.forEach((f) => {
+          const chip = document.createElement("div");
+          chip.className = "uploaded-file-chip";
+          chip.innerHTML = `
+            ${f.thumbUrl ? `<img src="${f.thumbUrl}" alt="${esc(f.name)}" />` : `<span>&#128196;</span>`}
+            <span class="uploaded-file-name" title="${esc(f.name)}">${esc(f.name)}</span>
+            <button type="button" class="remove-file-btn" title="Remove ${esc(f.name)}">&times;</button>
+          `;
+          chip.querySelector(".remove-file-btn").addEventListener("click", () => {
+            if (f.thumbUrl) URL.revokeObjectURL(f.thumbUrl);
+            state.uploadedFiles = state.uploadedFiles.filter((x) => x.id !== f.id);
+            renderUploadedFiles();
+            if (state.uploadedFiles.length) syncNotesFromUploads();
+            else { $("notesInput").value = ""; updateLiveStats(); $("uploadStatus").classList.add("hidden"); }
+            toast(`Removed "${f.name}"`);
+          });
+          list.appendChild(chip);
+        });
+      }
+
+      async function handlePdfFile(file) {
+        if (!file) return;
+        setUploadStatus(`Loading PDF reader for "${file.name}"...`);
+        try {
+          await loadExternalScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js");
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+            "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+          const buf = await file.arrayBuffer();
+          const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
+          let fullText = "";
+          for (let p = 1; p <= pdf.numPages; p++) {
+            setUploadStatus(`Extracting PDF page ${p} of ${pdf.numPages}...`);
+            const page = await pdf.getPage(p);
+            const content = await page.getTextContent();
+            fullText += content.items.map((it) => it.str).join(" ") + "\n";
+          }
+          const cleaned = fullText.trim();
+          if (!cleaned) {
+            setUploadStatus(`"${file.name}" has no selectable text (try uploading as Image for OCR).`);
+            return;
+          }
+          state.uploadedFiles.push({ id: `f_${Date.now()}_${Math.random()}`, name: file.name, type: "pdf", text: cleaned, thumbUrl: "" });
+          renderUploadedFiles();
+          syncNotesFromUploads();
+          setUploadStatus(`Added ${pdf.numPages} page(s) from "${file.name}".`);
+          toast(`Added "${file.name}"!`);
+        } catch (err) {
+          setUploadStatus(`Could not read PDF: ${err.message}`);
+        }
+      }
+
+      async function handleImageFile(file) {
+        if (!file) return;
+        const previewUrl = URL.createObjectURL(file);
+        setUploadStatus(`Loading OCR engine for "${file.name}"...`, previewUrl);
+        try {
+          await loadExternalScript("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js");
+          const result = await window.Tesseract.recognize(file, "eng", {
+            logger: (m) => {
+              if (m.status === "recognizing text") {
+                setUploadStatus(`Recognizing "${file.name}"... ${Math.round((m.progress || 0) * 100)}%`, previewUrl);
+              }
+            }
+          });
+          const text = (result?.data?.text || "").trim();
+          if (!text) {
+            setUploadStatus(`No readable text detected in "${file.name}".`, previewUrl);
+            return;
+          }
+          state.uploadedFiles.push({ id: `f_${Date.now()}_${Math.random()}`, name: file.name, type: "image", text, thumbUrl: previewUrl });
+          renderUploadedFiles();
+          syncNotesFromUploads();
+          setUploadStatus(`Extracted text from "${file.name}".`, previewUrl);
+          toast(`Added "${file.name}"!`);
+        } catch (err) {
+          setUploadStatus(`OCR failed: ${err.message}`, previewUrl);
+        }
+      }
+
+      $("btnUploadPdf").addEventListener("click", () => $("pdfFileInput").click());
+      $("btnUploadImg").addEventListener("click", () => $("imgFileInput").click());
+      $("pdfFileInput").addEventListener("change", async (e) => {
+        for (const f of [...e.target.files]) await handlePdfFile(f);
+        e.target.value = "";
+      });
+      $("imgFileInput").addEventListener("change", async (e) => {
+        for (const f of [...e.target.files]) await handleImageFile(f);
+        e.target.value = "";
+      });
+
+      const uZone = $("uploadZone");
+      uZone.addEventListener("dragover", (e) => { e.preventDefault(); uZone.classList.add("dragover"); });
+      uZone.addEventListener("dragleave", () => uZone.classList.remove("dragover"));
+      uZone.addEventListener("drop", async (e) => {
+        e.preventDefault();
+        uZone.classList.remove("dragover");
+        const files = [...(e.dataTransfer?.files || [])];
+        for (const file of files) {
+          if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) await handlePdfFile(file);
+          else if (file.type.startsWith("image/")) await handleImageFile(file);
+          else toast(`Skipped unsupported file: ${file.name}`);
+        }
+      });
+
+      // Cursor spotlight on black Home page
+      document.addEventListener("mousemove", (e) => {
+        if (state.view !== "home") return;
+        const spot = $("cursorSpotlight");
+        if (!spot) return;
+        spot.style.setProperty("--mx", `${e.clientX}px`);
+        spot.style.setProperty("--my", `${e.clientY}px`);
+      });
+
+      const heroWords = ["clear mastery & quizzes.", "visual revision flowcharts.", "active-recall flashcards.", "100% exam confidence."];
+      let heroWordIdx = 0;
+      setInterval(() => {
+        const el = $("dynamicHeroWord");
+        if (!el) return;
+        heroWordIdx = (heroWordIdx + 1) % heroWords.length;
+        el.textContent = heroWords[heroWordIdx];
+      }, 2800);
+
+      try {
+        const savedUser = JSON.parse(localStorage.getItem(AUTH_SESSION_KEY) || "null");
+        if (savedUser && savedUser.email) state.user = savedUser;
+      } catch {}
+      syncAuthUI();
+    })();
+  </script>
+</body>
+</html>
